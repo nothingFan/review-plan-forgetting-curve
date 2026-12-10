@@ -2334,12 +2334,13 @@ init();
     tip.classList.add('show');
   }
 
-  /* 已装到桌面就不再提示 */
-  if(isStandalone()) return;
+  /* 已装到桌面的判定（仅用于“要不要主动提示”，不影响按钮功能） */
+  var inStandalone = isStandalone();
 
   var ua = navigator.userAgent || '';
   var isIOS     = /iPad|iPhone|iPod/.test(ua);
-  var isHuawei  = /HarmonyOS|OpenHarmony|HuaweiBrowser/i.test(ua);
+  var isHuawei  = /HarmonyOS|OpenHarmony|HuaweiBrowser|HMSCore/i.test(ua);
+  var isHonor   = /HONOR|honor|HNR/i.test(ua) && !isHuawei;
   var isAndroid = /Android/i.test(ua) && !isHuawei;
 
   var deferredPrompt = null;
@@ -2348,6 +2349,7 @@ init();
   window.addEventListener('beforeinstallprompt', function(e){
     e.preventDefault();
     deferredPrompt = e;
+    if(inStandalone) return;
     if(dismissed()) return;
     showTip('把它装到手机桌面', '像 App 一样一键打开，断网也能用', true);
   });
@@ -2359,29 +2361,61 @@ init();
   });
 
   tipGo.addEventListener('click', function(){
-    if(deferredPrompt){
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(function(r){
-        deferredPrompt = null;
-        hideTip();
-        try{ localStorage.setItem('pwa_tip_dismissed','1'); }catch(e){}
-      });
-    }else{
-      /* 没有安装事件（部分浏览器不支持），给出手动操作指引 */
-      showTip('请用浏览器菜单添加', (isHuawei
-          ? '点右上角“…”→ 添加到桌面'
-          : '点浏览器菜单 → 安装应用 / 添加到主屏幕'), false);
-      setTimeout(hideTip, 6000);
+    if(!deferredPrompt){
+      showManual();
+      return;
     }
+    /* 系统安装框不一定弹得出来（部分国产浏览器会静默失败），
+       所以点完 1.6 秒内没拿到 accepted 就当作失败，改给手动指引 */
+    var settled = false;
+    function fail(){
+      if(settled) return;
+      settled = true;
+      deferredPrompt = null;
+      showManual();
+    }
+    try{
+      deferredPrompt.prompt();
+      var p = deferredPrompt.userChoice;
+      if(p && p.then){
+        p.then(function(r){
+          if(settled) return;
+          settled = true;
+          deferredPrompt = null;
+          if(r && r.outcome === 'accepted'){
+            hideTip();
+            try{ localStorage.setItem('pwa_tip_dismissed','1'); }catch(e){}
+          }else{
+            showManual();
+          }
+        }).catch(fail);
+      }
+      setTimeout(fail, 1600);
+    }catch(e){ fail(); }
   });
+
+  function showManual(){
+    var s;
+    if(isIOS){
+      s = 'Safari 底部「分享」按钮 → 「添加到主屏幕」';
+    }else if(isHuawei){
+      s = '右上角「…」→「添加到桌面」';
+    }else if(isHonor){
+      s = '右上角菜单 →「添加到主屏幕」或「安装应用」';
+    }else{
+      s = '浏览器菜单 →「安装应用」或「添加到主屏幕」';
+    }
+    showTip('这个浏览器不支持一键安装', s, false);
+    setTimeout(hideTip, 15000);
+  }
 
   tipX.addEventListener('click', function(){
     hideTip();
     try{ localStorage.setItem('pwa_tip_dismissed','1'); }catch(e){}
   });
 
-  /* 3) 不支持安装事件的浏览器（华为/鸿蒙、iOS Safari）：给一次图文指引 */
-  if(dismissed()) return;
+  /* 3) 不支持安装事件的浏览器（华为/鸿蒙、iOS Safari）：给一次操作指引 */
+  if(inStandalone || dismissed()) return;
   setTimeout(function(){
     if(deferredPrompt) return;          /* 安卓支持自动安装时不再重复提示 */
     if(location.protocol === 'file:'){

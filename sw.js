@@ -1,7 +1,7 @@
 /* 复习计划 · 艾宾浩斯 —— Service Worker
    作用：把页面与图标缓存到本机，断网也能打开；联网时自动取最新版。
    更新方式：改了页面内容后，把下面的 CACHE 版本号 +1，用户下次打开即更新。 */
-const CACHE = 'review-plan-v2';
+const CACHE = 'review-plan-v3';
 
 const ASSETS = [
   './',
