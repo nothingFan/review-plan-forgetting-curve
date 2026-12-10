@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="复习计划">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>复习计划 · 艾宾浩斯</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --pri:#2563eb; --pri-2:#1d4ed8; --pri-soft:#e8f0ff;
+  --text:#1a2233; --muted:#7b869c; --line:#e8ecf4;
+  --red:#e5484d; --red-soft:#fdecec; --green:#16a34a; --green-soft:#e9f8ee;
+  --amber:#f59e0b; --amber-soft:#fff6e5;
+  --radius:16px; --shadow:0 2px 14px rgba(24,39,75,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(150px + env(safe-area-inset-bottom));
+}
+button{font-family:inherit;font-size:inherit;border:none;background:none;color:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;font-size:16px;color:var(--text);}
+.wrap{max-width:560px;margin:0 auto;}
+
+/* ---------- 顶部概览 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(180deg,#ffffff 0%,#ffffff 88%,rgba(255,255,255,.92) 100%);
+  border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+}
+.topbar-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;}
+.score-box{flex:1;min-width:0;}
+.score-num{font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.1;}
+.score-num.pos{color:var(--pri);}
+.score-num.neg{color:var(--red);}
+.score-num.zero{color:var(--muted);}
+.score-label{font-size:11px;color:var(--muted);letter-spacing:.5px;}
+.stat-box{display:flex;gap:14px;align-items:flex-end;}
+.stat{text-align:center;}
+.stat b{display:block;font-size:18px;font-weight:700;line-height:1.2;}
+.stat span{font-size:11px;color:var(--muted);}
+.stat.warn b{color:var(--red);}
+.icon-btn{
+  width:40px;height:40px;border-radius:12px;background:#f3f5fa;
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:#5a6579;
+  flex-shrink:0;
+}
+.icon-btn:active{background:#e8ecf4;}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  margin:12px 12px 0;overflow:hidden;
+}
+
+/* ---------- 日历 ---------- */
+.cal-head{display:flex;align-items:center;padding:12px 14px 8px;gap:8px;}
+.cal-title{font-size:16px;font-weight:600;flex:1;}
+.cal-nav{display:flex;gap:4px;}
+.nav-btn{width:36px;height:36px;border-radius:10px;background:#f3f5fa;display:flex;align-items:center;justify-content:center;font-size:16px;color:#4b5568;}
+.nav-btn:active{background:#e8ecf4;}
+.today-btn{height:36px;padding:0 12px;border-radius:10px;background:var(--pri-soft);color:var(--pri);font-size:13px;font-weight:600;}
+.cal-toggle{height:36px;padding:0 10px;border-radius:10px;background:#f3f5fa;font-size:13px;color:#5a6579;display:flex;align-items:center;gap:3px;}
+.cal-body{padding:0 8px 12px;}
+.cal-body.hide{display:none;}
+.week-row{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:var(--muted);padding:2px 0 6px;}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.cell{
+  position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;border-radius:11px;gap:3px;
+}
+.cell .d{font-size:14px;line-height:1;font-variant-numeric:tabular-nums;}
+.cell.out .d{color:#c3cad6;}
+.cell.today .d{color:var(--pri);font-weight:700;}
+.cell.sel{background:var(--pri);}
+.cell.sel .d{color:#fff;font-weight:700;}
+.cell.today.sel{background:var(--pri);}
+.dots{display:flex;gap:2px;height:5px;align-items:center;}
+.dot{width:5px;height:5px;border-radius:50%;}
+.dot.p{background:var(--pri);}
+.dot.o{background:var(--red);}
+.dot.c{background:var(--green);}
+.dot.f{background:#c3cad6;}
+.cell.sel .dot{background:#fff;opacity:.85;}
+.legend{display:flex;gap:14px;justify-content:center;padding:8px 0 0;font-size:11px;color:var(--muted);}
+.legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px;}
+
+/* ---------- 日期条 ---------- */
+.datebar{display:flex;align-items:center;gap:8px;padding:14px 14px 6px;}
+.datebar .dt{font-size:17px;font-weight:700;flex:1;min-width:0;}
+.datebar .sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px;}
+
+/* ---------- 底部导航 ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:55;
+  background:rgba(255,255,255,.96);border-top:1px solid var(--line);
+  display:flex;justify-content:center;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbar-in{display:flex;width:100%;max-width:560px;}
+.tab{
+  flex:1;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:10.5px;color:#8b94a6;cursor:pointer;
+}
+.tab .ico{font-size:20px;line-height:1;}
+.tab.on{color:var(--pri);font-weight:600;}
+
+/* ---------- 页面切换 ---------- */
+.page{display:none;}
+.page.on{display:block;}
+
+/* ---------- 计划管理卡片 ---------- */
+.plan-card{
+  background:#fff;border-radius:14px;box-shadow:var(--shadow);
+  margin:10px 12px 0;padding:13px 14px;cursor:pointer;
+}
+.plan-card:active{background:#fafcff;}
+.pc-top{display:flex;align-items:center;gap:8px;}
+.pc-title{font-size:15.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pc-state{font-size:11px;padding:2px 8px;border-radius:7px;flex-shrink:0;}
+.pc-state.running{background:var(--pri-soft);color:var(--pri);}
+.pc-state.ended{background:#f1f3f7;color:#8b94a6;}
+.pc-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11.5px;color:var(--muted);}
+.pc-meta .tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#eef1f7;color:#5a6579;}
+.pc-progress{margin-top:10px;}
+.pc-bar{height:6px;border-radius:6px;background:#eef1f7;overflow:hidden;}
+.pc-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#3b82f6,#2563eb);transition:width .3s;}
+.pc-sub{display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--muted);}
+.filter-bar{display:flex;gap:8px;padding:12px 12px 4px;overflow-x:auto;}
+.filter-bar::-webkit-scrollbar{display:none;}
+.f-btn{flex-shrink:0;height:32px;padding:0 14px;border-radius:16px;background:#eef1f7;color:#5a6579;font-size:12.5px;font-weight:500;}
+.f-btn.on{background:var(--pri);color:#fff;font-weight:600;}
+.page-hd{display:flex;align-items:center;gap:8px;padding:16px 16px 8px;}
+.page-hd .t{font-size:19px;font-weight:700;flex:1;}
+.page-hd .add-sm{
+  height:36px;padding:0 14px;border-radius:11px;background:var(--pri);color:#fff;
+  font-size:13px;font-weight:600;display:flex;align-items:center;gap:4px;
+}
+.page-hd .add-sm:active{background:var(--pri-2);}
+
+/* ---------- 曲线管理 ---------- */
+.curve-card{
+  background:#fff;border-radius:14px;box-shadow:var(--shadow);
+  margin:10px 12px 0;padding:13px 14px;cursor:pointer;
+}
+.curve-card:active{background:#fafcff;}
+.cc-top{display:flex;align-items:center;gap:8px;}
+.cc-name{font-size:15.5px;font-weight:700;flex:1;min-width:0;}
+.cc-badge{font-size:10.5px;padding:2px 7px;border-radius:6px;background:var(--green-soft);color:var(--green);flex-shrink:0;}
+.cc-badge.user{background:var(--pri-soft);color:var(--pri);}
+.cc-points{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.cc-pt{font-size:11.5px;padding:3px 8px;border-radius:7px;background:#f5f7fb;color:#4b5568;font-variant-numeric:tabular-nums;}
+.cc-foot{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11.5px;color:var(--muted);}
+.cc-foot .cnt{flex:1;}
+.cc-foot button{font-size:12px;color:var(--pri);padding:4px 6px;}
+.curve-iv-row{display:flex;gap:8px;margin-top:10px;align-items:center;}
+.curve-iv{
+  display:flex;align-items:center;gap:4px;background:#f5f7fb;border-radius:10px;
+  padding:4px 4px 4px 10px;
+}
+.curve-iv .n{font-size:15px;font-weight:700;color:var(--pri);width:34px;text-align:center;font-variant-numeric:tabular-nums;}
+.curve-iv .unit{font-size:11px;color:var(--muted);}
+.curve-iv .del{width:26px;height:26px;border-radius:8px;color:#9aa4b6;font-size:14px;}
+.curve-iv .del:active{background:#e8ecf4;}
+.curve-add-btn{
+  width:38px;height:38px;border-radius:10px;background:var(--pri-soft);color:var(--pri);
+  font-size:20px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.curve-preset{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.curve-preset button{
+  font-size:12px;color:var(--pri);background:var(--pri-soft);padding:6px 10px;border-radius:9px;font-weight:500;
+}
+.batch-btn{
+  flex-shrink:0;height:32px;padding:0 12px;border-radius:9px;
+  background:var(--pri-soft);color:var(--pri);font-size:12.5px;font-weight:600;
+}
+.batch-btn:active{background:#d8e6ff;}
+
+/* ---------- 任务列表 ---------- */
+.group-hd{display:flex;align-items:center;gap:6px;padding:12px 14px 6px;font-size:12px;font-weight:600;color:var(--muted);}
+.group-hd .cnt{background:#eef1f7;color:#5a6579;border-radius:9px;padding:0 6px;font-size:11px;line-height:17px;}
+.group-hd.red{color:var(--red);}
+.group-hd.red .cnt{background:var(--red-soft);color:var(--red);}
+.group-hd.green{color:var(--green);}
+.group-hd.green .cnt{background:var(--green-soft);color:var(--green);}
+/* 确保最后一条任务能滚动到悬浮按钮上方 */
+#listCard{padding-bottom:6px;}
+
+.item{
+  display:flex;align-items:center;gap:10px;padding:11px 14px;
+  border-top:1px solid #f2f5fa;cursor:pointer;
+}
+.item:first-child{border-top:none;}
+.item.overdue{background:linear-gradient(90deg,var(--red-soft) 0%,#fff 42%);}
+.chk{
+  width:26px;height:26px;border-radius:50%;border:2px solid #cfd7e4;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;
+  background:#fff;transition:transform .1s;
+}
+.chk:active{transform:scale(.9);}
+.chk.on{background:var(--green);border-color:var(--green);color:#fff;}
+.chk.off{background:#eef1f7;border-color:#e0e5ee;color:#9aa4b6;}
+.item-main{flex:1;min-width:0;}
+.item-title{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item.done .item-title{color:#9aa4b6;text-decoration:line-through;}
+.item.failed .item-title{color:#9aa4b6;text-decoration:line-through;}
+.item-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#eef1f7;color:#5a6579;}
+.tag.late{background:var(--red-soft);color:var(--red);}
+.tag.score{background:var(--green-soft);color:var(--green);}
+.tag.fail{background:#f1f3f7;color:#8b94a6;}
+.item-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;}
+.mini{
+  font-size:12px;padding:5px 9px;border-radius:8px;background:#fff;
+  border:1px solid #e2e7f0;color:#5a6579;white-space:nowrap;
+}
+.mini.warn{border-color:#f6c9cb;color:var(--red);background:#fff;}
+.mini.ghost{border-color:transparent;color:#9aa4b6;background:transparent;}
+
+.empty{text-align:center;padding:34px 20px;color:var(--muted);font-size:13px;line-height:2;}
+.empty .big{font-size:30px;display:block;margin-bottom:6px;opacity:.45;}
+
+/* ---------- 悬浮按钮 ---------- */
+.fab{
+  position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));
+  width:58px;height:58px;border-radius:20px;background:var(--pri);color:#fff;
+  font-size:30px;font-weight:300;line-height:1;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 22px rgba(37,99,235,.35);z-index:50;
+}
+.fab:active{transform:scale(.94);background:var(--pri-2);}
+
+/* ---------- 底部抽屉 ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(16,24,40,.42);z-index:60;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.overlay.show{opacity:1;pointer-events:auto;}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:61;
+  background:#fff;border-radius:20px 20px 0 0;
+  max-height:92vh;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .26s cubic-bezier(.22,1,.36,1);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.sheet.show{transform:translateY(0);}
+.sheet-grip{width:38px;height:4px;border-radius:4px;background:#e3e8f0;margin:8px auto 0;flex-shrink:0;}
+.sheet-hd{display:flex;align-items:center;padding:10px 16px 6px;gap:8px;flex-shrink:0;}
+.sheet-hd .t{font-size:17px;font-weight:700;flex:1;}
+.sheet-close{width:32px;height:32px;border-radius:50%;background:#f2f4f9;color:#6b7488;font-size:16px;display:flex;align-items:center;justify-content:center;}
+.sheet-bd{overflow-y:auto;padding:4px 16px 16px;-webkit-overflow-scrolling:touch;}
+
+/* ---------- 表单 ---------- */
+.field{margin:14px 0 0;}
+.field-label{font-size:13px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.field-label .req{color:var(--red);}
+.inp{
+  width:100%;height:46px;border-radius:12px;border:1.5px solid #e6eaf2;background:#fafbfe;
+  padding:0 13px;outline:none;
+}
+.inp:focus{border-color:var(--pri);background:#fff;}
+textarea.inp{height:auto;min-height:70px;padding:11px 13px;resize:vertical;line-height:1.6;}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.seg button{
+  height:42px;border-radius:11px;background:#f5f7fb;border:1.5px solid transparent;
+  font-size:13px;color:#5a6579;font-weight:500;
+}
+.seg button.on{background:var(--pri-soft);border-color:var(--pri);color:var(--pri);font-weight:700;}
+.seg.w7{grid-template-columns:repeat(7,1fr);}
+.seg.w7 button{height:40px;font-size:13px;padding:0;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6;}
+.preview{
+  background:#f7f9fd;border-radius:12px;padding:11px 13px;margin-top:12px;
+  font-size:12.5px;color:#5a6579;line-height:1.8;
+}
+.preview b{color:var(--pri);}
+.btn{
+  width:100%;height:50px;border-radius:14px;background:var(--pri);color:#fff;
+  font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;
+}
+.btn:active{background:var(--pri-2);}
+.btn.sec{background:#f3f5fa;color:#4b5568;}
+.btn.danger{background:#fff;color:var(--red);border:1.5px solid #f6c9cb;}
+.btn-row{display:flex;gap:10px;margin-top:16px;}
+.btn-row .btn{flex:1;}
+.divider{height:1px;background:var(--line);margin:18px 0;}
+
+/* ---------- 选分 ---------- */
+.score-opts{display:grid;gap:10px;margin-top:6px;}
+.score-opt{
+  height:52px;border-radius:14px;border:1.5px solid #e6eaf2;background:#fafbfe;
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+  font-size:15px;font-weight:600;
+}
+.score-opt .v{color:var(--pri);font-size:17px;font-weight:700;}
+.score-opt:active{background:var(--pri-soft);border-color:var(--pri);}
+.custom-box{display:none;gap:8px;margin-top:10px;}
+.custom-box.show{display:flex;}
+.custom-box .inp{flex:1;}
+
+/* ---------- 设置 ---------- */
+.set-row{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid #f2f5fa;}
+.set-row:last-child{border-bottom:none;}
+.set-row .n{flex:1;}
+.set-row .n b{display:block;font-size:14.5px;font-weight:600;}
+.set-row .n span{font-size:12px;color:var(--muted);}
+.log-item{display:flex;gap:8px;padding:9px 0;border-bottom:1px solid #f4f6fa;font-size:12.5px;align-items:baseline;}
+.log-item .lg-time{color:#9aa4b6;font-size:11px;flex-shrink:0;width:88px;}
+.log-item .lg-txt{flex:1;color:#4b5568;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.log-item .lg-d{font-weight:700;flex-shrink:0;}
+.log-item .lg-d.pos{color:var(--green);}
+.log-item .lg-d.neg{color:var(--red);}
+
+/* ---------- 提示 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(14px);
+  background:rgba(26,34,51,.92);color:#fff;font-size:13px;
+  padding:10px 18px;border-radius:22px;z-index:90;
+  opacity:0;pointer-events:none;transition:all .22s;white-space:nowrap;max-width:88vw;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.hidden{display:none !important;}
+
+/* ---------- 已装到桌面（独立窗口）时的微调 ---------- */
+@media (display-mode: standalone){
+  /* 独立窗口里顶部状态栏由系统绘制，留一点呼吸空间即可 */
+  .topbar{padding-top:calc(12px + env(safe-area-inset-top));}
+  /* 独立窗口不显示浏览器地址栏，底部不需要额外留白 */
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom));}
+}
+@media (display-mode: standalone) and (display-mode: fullscreen){
+  .topbar{padding-top:calc(8px + env(safe-area-inset-top));}
+}
+
+/* 添加到主屏幕引导条 */
+.install-tip{
+  position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));
+  z-index:70;display:none;align-items:center;gap:10px;
+  background:#fff;border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 8px 26px rgba(24,39,75,.14);padding:11px 12px;
+  animation:tipIn .26s ease;
+}
+@keyframes tipIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+.install-tip.show{display:flex;}
+.install-tip .it-ico{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:19px;
+}
+.install-tip .it-txt{flex:1;min-width:0;}
+.install-tip .it-t{font-size:13px;font-weight:600;line-height:1.3;}
+.install-tip .it-s{font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px;}
+.install-tip .it-go{
+  flex:none;border:0;background:var(--pri);color:#fff;font-size:12.5px;font-weight:600;
+  padding:8px 12px;border-radius:10px;cursor:pointer;font-family:inherit;
+}
+.install-tip .it-close{
+  flex:none;width:26px;height:26px;border:0;background:transparent;color:#9aa4b6;
+  font-size:17px;line-height:1;cursor:pointer;border-radius:8px;font-family:inherit;
+}
+.install-tip .it-close:active{background:#f1f3f8;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="score-box">
+      <div class="score-num" id="scoreNum">0</div>
+      <div class="score-label">累计积分</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat"><b id="statToday">0</b><span>今日待办</span></div>
+      <div class="stat warn"><b id="statLate">0</b><span>逾期</span></div>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="设置">⚙</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 首页 ============ -->
+  <div class="page on" id="pageHome">
+  <section class="card">
+    <div class="cal-head">
+      <div class="cal-title" id="calTitle">2026年12月</div>
+      <button class="today-btn" id="btnToday">今天</button>
+      <div class="cal-nav">
+        <button class="nav-btn" id="btnPrev">‹</button>
+        <button class="nav-btn" id="btnNext">›</button>
+      </div>
+      <button class="cal-toggle" id="btnCalToggle">收起 ▴</button>
+    </div>
+    <div class="cal-body" id="calBody">
+      <div class="week-row">
+        <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div>
+      </div>
+      <div class="grid" id="calGrid"></div>
+      <div class="legend">
+        <span><i class="dot p"></i>待完成</span>
+        <span><i class="dot o"></i>逾期</span>
+        <span><i class="dot c"></i>已完成</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="listCard">
+    <div class="datebar">
+      <div class="dt" id="dateTitle">今天</div>
+      <button class="batch-btn hidden" id="btnBatch">全部完成</button>
+    </div>
+    <div id="listBody"></div>
+  </section>
+  </div><!-- /pageHome -->
+
+  <!-- ============ 计划页 ============ -->
+  <div class="page" id="pagePlans">
+
+    <!-- 视图1：计划列表 -->
+    <div id="planListView">
+      <div class="page-hd">
+        <div class="t">计划管理</div>
+        <button class="add-sm" id="btnPlanNew">＋ 新计划</button>
+      </div>
+      <div class="filter-bar" id="planFilter">
+        <button class="f-btn on" data-f="all">全部</button>
+        <button class="f-btn" data-f="running">进行中</button>
+        <button class="f-btn" data-f="ended">已结束</button>
+        <button class="f-btn" data-f="pending">未开始</button>
+      </div>
+      <div id="planList"></div>
+    </div>
+
+    <!-- 视图2：计划详情 -->
+    <div id="planDetailView" class="hidden">
+      <div class="page-hd">
+        <button class="add-sm" id="btnPlanBack" style="background:#f3f5fa;color:#5a6579">‹ 返回</button>
+        <div class="t" id="pdTitle">计划详情</div>
+        <button class="add-sm" id="btnPdAddTask">＋ 任务</button>
+      </div>
+      <div id="pdSummary"></div>
+      <div id="pdTaskList"></div>
+    </div>
+
+  </div>
+
+  <!-- ============ 曲线页 ============ -->
+  <div class="page" id="pageCurves">
+    <div class="page-hd">
+      <div class="t">曲线管理</div>
+      <button class="add-sm" id="btnCurveAdd">＋ 新曲线</button>
+    </div>
+    <div style="padding:0 16px;font-size:12px;color:var(--muted);line-height:1.7">
+      复习曲线决定了「首次学习日之后第几天复习」。新建任务时选择一条曲线；修改曲线只影响之后新建的任务，已在进行的任务排期不变。
+    </div>
+    <div id="curveList" style="padding-bottom:12px"></div>
+  </div>
+
+</main>
+
+<!-- 底部导航 -->
+<nav class="tabbar">
+  <div class="tabbar-in">
+    <div class="tab on" data-page="home"><span class="ico">◎</span>今日</div>
+    <div class="tab" data-page="plans"><span class="ico">▤</span>计划</div>
+    <div class="tab" data-page="curves"><span class="ico">∿</span>曲线</div>
+  </div>
+</nav>
+
+<button class="fab" id="btnAdd" aria-label="添加任务">+</button>
+
+<!-- 添加到主屏幕引导条 -->
+<div class="install-tip" id="installTip">
+  <div class="it-ico">＋</div>
+  <div class="it-txt">
+    <div class="it-t" id="itTitle">把它装到手机桌面</div>
+    <div class="it-s" id="itSub">像 App 一样一键打开，断网也能用</div>
+  </div>
+  <button class="it-go" id="itGo">添加</button>
+  <button class="it-close" id="itClose" aria-label="关闭">✕</button>
+</div>
+
+<!-- 遮罩 -->
+<div class="overlay" id="overlay"></div>
+
+<!-- 添加/编辑任务抽屉 -->
+<div class="sheet" id="taskSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-hd">
+    <div class="t" id="taskSheetTitle">添加任务</div>
+    <button class="sheet-close" data-close="taskSheet">✕</button>
+  </div>
+  <div class="sheet-bd">
+    <div class="field">
+      <div class="field-label">任务名称 <span class="req">*</span></div>
+      <input class="inp" id="fTitle" placeholder="例：背英语单词 Unit 3" maxlength="40">
+    </div>
+
+    <div class="field">
+      <div class="field-label">所属计划</div>
+      <div class="row2" style="align-items:stretch">
+        <select class="inp" id="fPlan"></select>
+        <button class="btn sec" id="btnQuickNewPlan" style="flex:0 0 96px;height:46px">新建计划</button>
+      </div>
+      <div class="hint">把任务归到一个计划里，方便在计划页总览完成情况。可选「不关联」。</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">分类</div>
+      <input class="inp" id="fCategory" list="catList" placeholder="学习 / 工作 / 生活 / 其他">
+      <datalist id="catList">
+        <option value="学习"><option value="工作"><option value="生活"><option value="其他">
+      </datalist>
+    </div>
+
+    <div class="field">
+      <div class="field-label">周期方式</div>
+      <div class="seg" id="fMode">
+        <button data-mode="once">单日</button>
+        <button data-mode="daily">每天</button>
+        <button data-mode="weekly">每周</button>
+        <button data-mode="ebbinghaus" class="on">记忆曲线</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label" id="startLabel">首次学习日期</div>
+      <input class="inp" type="date" id="fStart">
+    </div>
+
+    <div class="field hidden" id="fieldEnd">
+      <div class="field-label">结束日期</div>
+      <input class="inp" type="date" id="fEnd">
+      <div class="hint">到这一天为止，之后不再产生新任务。</div>
+    </div>
+
+    <div class="field hidden" id="fieldWeek">
+      <div class="field-label">每周重复的星期</div>
+      <div class="seg w7" id="fWeekdays">
+        <button data-wd="1">一</button><button data-wd="2">二</button><button data-wd="3">三</button>
+        <button data-wd="4">四</button><button data-wd="5">五</button><button data-wd="6">六</button>
+        <button data-wd="0">日</button>
+      </div>
+    </div>
+
+    <div class="field hidden" id="fieldCurve">
+      <div class="field-label">选择复习曲线</div>
+      <select class="inp" id="fCurve"></select>
+      <div class="hint" id="curveHint"></div>
+    </div>
+
+    <div class="row2">
+      <div class="field" style="margin-top:14px">
+        <div class="field-label">单次最高得分</div>
+        <input class="inp" id="fMax" type="number" inputmode="numeric" min="0" max="9999" value="10">
+      </div>
+      <div class="field" style="margin-top:14px">
+        <div class="field-label">未完成扣分</div>
+        <input class="inp" id="fDeduct" type="number" inputmode="numeric" min="0" max="9999" value="5">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">备注</div>
+      <textarea class="inp" id="fNote" placeholder="可选，比如参考资料、页码" maxlength="200"></textarea>
+    </div>
+
+    <div class="preview" id="fPreview"></div>
+
+    <div class="btn-row">
+      <button class="btn sec hidden" id="btnDeleteTask">删除</button>
+      <button class="btn" id="btnSaveTask">保存</button>
+    </div>
+
+    <div id="nodeDetail"></div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- 选分抽屉 -->
+<div class="sheet" id="scoreSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-hd">
+    <div class="t">完成任务</div>
+    <button class="sheet-close" data-close="scoreSheet">✕</button>
+  </div>
+  <div class="sheet-bd">
+    <div style="font-size:14px;color:var(--muted);margin-bottom:4px" id="scoreSub"></div>
+    <div style="font-size:17px;font-weight:700;margin-bottom:14px" id="scoreTitle"></div>
+    <div class="score-opts">
+      <button class="score-opt" id="optFull"><span>满分完成</span><span class="v" id="vFull">10</span></button>
+      <button class="score-opt" id="optHalf"><span>完成一半</span><span class="v" id="vHalf">5</span></button>
+      <button class="score-opt" id="optCustom"><span>自定义分数</span><span class="v">›</span></button>
+    </div>
+    <div class="custom-box" id="customBox">
+      <input class="inp" id="customScore" type="number" inputmode="numeric" min="0">
+      <button class="btn" style="width:96px;flex-shrink:0" id="btnCustomOk">确定</button>
+    </div>
+    <div style="height:10px"></div>
+  </div>
+</div>
+
+<!-- 设置抽屉 -->
+<div class="sheet" id="settingsSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-hd">
+    <div class="t">设置与备份</div>
+    <button class="sheet-close" data-close="settingsSheet">✕</button>
+  </div>
+  <div class="sheet-bd">
+    <div class="preview" id="dataSummary"></div>
+
+    <div class="field-label" style="margin-top:18px">数据备份</div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn sec" id="btnExport">导出文件</button>
+      <button class="btn sec" id="btnCopy">复制备份</button>
+    </div>
+    <div class="hint">导出的 JSON 文件保存到手机文件里；复制备份则把整段文本存到备忘录等地方。</div>
+
+    <div class="divider"></div>
+
+    <div class="field-label">恢复数据</div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn sec" id="btnImport">选择文件导入</button>
+    </div>
+    <textarea class="inp" id="importText" placeholder="或者把备份文本粘贴到这里，然后点下面的按钮" style="margin-top:10px"></textarea>
+    <button class="btn sec" id="btnImportText" style="margin-top:10px">导入粘贴内容</button>
+    <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+
+    <div class="divider"></div>
+
+    <div class="field-label">积分流水（最近 50 条）</div>
+    <div id="logList"></div>
+
+    <div class="btn-row">
+      <button class="btn danger" id="btnClear">清空所有数据</button>
+    </div>
+
+    <div class="hint" style="margin-top:14px">
+      · 数据只保存在本机浏览器里，不会上传。<br>
+      · 页面开着时每 1 分钟自动保存一次，有改动才写入。<br>
+      · 换手机或清理浏览器数据前，务必先导出备份。
+    </div>
+    <div style="height:12px"></div>
+  </div>
+</div>
+
+<!-- 曲线抽屉 -->
+<div class="sheet" id="curveSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-hd">
+    <div class="t" id="curveSheetTitle">新建曲线</div>
+    <button class="sheet-close" data-close="curveSheet">✕</button>
+  </div>
+  <div class="sheet-bd">
+    <div class="field">
+      <div class="field-label">曲线名称 <span class="req">*</span></div>
+      <input class="inp" id="cName" placeholder="例：快节奏五点" maxlength="20">
+    </div>
+
+    <div class="field">
+      <div class="field-label">复习间隔（天）</div>
+      <div class="hint" style="margin:0 0 4px">首次学习当天不算，填第几天复习，例如 1、3、7、14。重复或非正数会自动忽略。</div>
+      <div id="cIntervals"></div>
+      <div class="curve-iv-row">
+        <button class="curve-add-btn" id="cAddIv">+</button>
+        <div class="curve-preset">
+          <button data-preset="1,2,4,7,15,30">标准六点</button>
+          <button data-preset="1,3,7,14">快节奏四点</button>
+          <button data-preset="2,7,30">长间隔三点</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview" id="cPreview"></div>
+
+    <div class="btn-row">
+      <button class="btn sec hidden" id="btnDeleteCurve">删除</button>
+      <button class="btn" id="btnSaveCurve">保存</button>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<!-- 计划抽屉 -->
+<div class="sheet" id="planSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-hd">
+    <div class="t" id="planSheetTitle">新建计划</div>
+    <button class="sheet-close" data-close="planSheet">✕</button>
+  </div>
+  <div class="sheet-bd">
+    <div class="field">
+      <div class="field-label">计划名称 <span class="req">*</span></div>
+      <input class="inp" id="pName" placeholder="例：期末考试复习" maxlength="30">
+    </div>
+    <div class="field">
+      <div class="field-label">描述</div>
+      <textarea class="inp" id="pNote" placeholder="可选，这个计划的目标或范围" maxlength="200"></textarea>
+    </div>
+    <div class="preview" id="pSummary"></div>
+    <div class="btn-row">
+      <button class="btn sec hidden" id="btnDeletePlan">删除</button>
+      <button class="btn" id="btnSavePlan">保存</button>
+    </div>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ========== 常量与工具 ========== */
+/* ========== 常量与工具 ========== */
+var KEY = 'ebbinghaus_review_v1';
+var EB = [0,1,2,4,7,15,30];
+var BUILTIN_CURVE = { id:'builtin_std', name:'标准六点', intervals:[0,1,2,4,7,15,30], builtin:true };
+var $ = function(s){ return document.querySelector(s); };
+
+function pad(n){ return String(n).padStart ? String(n).padStart(2,'0') : ('0'+n).slice(-2); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function parseYmd(s){ var a=s.split('-').map(Number); return new Date(a[0],a[1]-1,a[2]); }
+function todayStr(){ return ymd(new Date()); }
+function addDays(s,n){ var d=parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); }
+function dayDiff(a,b){ return Math.round((parseYmd(a)-parseYmd(b))/864e5); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function intOr(v,d){ var n=parseInt(v,10); return isNaN(n)?d:n; }
+
+/* ========== 全局状态 ========== */
+var S = { tasks:[], nodes:[], logs:[], settings:{}, curves:[], plans:[] };
+var dirty = false;
+var calY, calM, selDate;
+var editingId = null, editingCurveId = null, editingPlanId = null, curNodeId = null, curMode = 'ebbinghaus', curPage = 'home', planFilterVal = 'all', viewingPlanId = null, defaultPlanId = '', quickPlanAfterSave = false;
+
+/* ========== 曲线 ========== */
+function getCurves(){
+  /* 永远返回：内置曲线在前 + 用户自建曲线 */
+  var list = [BUILTIN_CURVE];
+  for(var i=0;i<(S.curves||[]).length;i++) list.push(S.curves[i]);
+  return list;
+}
+function curveById(id){
+  if(id===BUILTIN_CURVE.id) return BUILTIN_CURVE;
+  for(var i=0;i<(S.curves||[]).length;i++) if(S.curves[i].id===id) return S.curves[i];
+  return null;
+}
+function normIntervals(arr){
+  /* 去重、排序、非负、去掉首 0（保存时统一去掉，生成时再补） */
+  var s=[];
+  for(var i=0;i<arr.length;i++){
+    var v=intOr(arr[i],-1);
+    if(v>0 && s.indexOf(v)<0) s.push(v);
+  }
+  s.sort(function(a,b){return a-b;});
+  return s;
+}
+function curveTasksCount(id){
+  var c=0;
+  for(var i=0;i<S.tasks.length;i++) if(S.tasks[i].mode==='ebbinghaus' && S.tasks[i].curveId===id) c++;
+  return c;
+}
+
+/* ========== 计划 ========== */
+function planById(id){
+  for(var i=0;i<(S.plans||[]).length;i++) if(S.plans[i].id===id) return S.plans[i];
+  return null;
+}
+function planTasks(pid){
+  return S.tasks.filter(function(t){ return t.planId===pid; });
+}
+function ungroupedTasks(){
+  return S.tasks.filter(function(t){ return !t.planId; });
+}
+
+/* ========== 存储 ========== */
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+    var o = JSON.parse(raw) || {};
+    S.tasks = o.tasks || [];
+    S.nodes = o.nodes || [];
+    S.logs  = o.logs  || [];
+    S.settings = o.settings || {};
+    S.curves = o.curves || [];
+    S.plans = o.plans || [];
+    }
+    /* 兼容旧数据：旧任务没有 curveId，统一指向内置曲线 */
+    for(var i=0;i<S.tasks.length;i++){
+      if(S.tasks[i].mode==='ebbinghaus' && !S.tasks[i].curveId){
+        S.tasks[i].curveId = BUILTIN_CURVE.id;
+      }
+    }
+    /* 清理指向已不存在曲线的任务，回落内置 */
+    for(var j=0;j<S.tasks.length;j++){
+      if(S.tasks[j].mode==='ebbinghaus' && !curveById(S.tasks[j].curveId)){
+        S.tasks[j].curveId = BUILTIN_CURVE.id;
+      }
+    }
+    /* 清理指向已不存在计划的任务：置为未分组 */
+    for(var k=0;k<S.tasks.length;k++){
+      if(S.tasks[k].planId && !planById(S.tasks[k].planId)){
+        S.tasks[k].planId = '';
+      }
+    }
+  }catch(e){ console.warn('读取失败', e); }
+}
+function persist(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(S));
+    dirty = false;
+  }catch(e){
+    toast('保存失败：存储空间可能已满');
+  }
+}
+function markDirty(){ dirty = true; }
+
+/* 每 60 秒自动保存（有改动才写） */
+setInterval(function(){ if(dirty) persist(); }, 60000);
+window.addEventListener('beforeunload', function(){ if(dirty) persist(); });
+document.addEventListener('visibilitychange', function(){ if(document.hidden && dirty) persist(); });
+
+/* ========== 提示 ========== */
+var toastTimer = null;
+function toast(msg){
+  var el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1800);
+}
+
+/* ========== 排期算法 ========== */
+function taskIntervals(t){
+  /* 艾宾浩斯模式：取任务引用的曲线；查不到曲线时回落内置 */
+  var c = curveById(t.curveId) || BUILTIN_CURVE;
+  var iv = normIntervals(c.intervals);
+  return iv.length ? iv : EB.slice(1);
+}
+function genDates(t){
+  var out = [];
+  if(t.mode === 'once'){ out.push(t.start); return out; }
+  if(t.mode === 'ebbinghaus'){
+    out.push(t.start);                       /* 第0次：首次学习当天 */
+    var iv = taskIntervals(t);
+    for(var i=0;i<iv.length;i++) out.push(addDays(t.start, iv[i]));
+    return out;
+  }
+  var end = t.end;
+  if(!end || end < t.start) end = addDays(t.start, 29);
+  if(t.mode === 'daily'){
+    for(var d=t.start; d<=end && out.length<800; d=addDays(d,1)) out.push(d);
+  }else if(t.mode === 'weekly'){
+    var wd = (t.weekdays && t.weekdays.length) ? t.weekdays : [parseYmd(t.start).getDay()];
+    for(var d2=t.start; d2<=end && out.length<800; d2=addDays(d2,1)){
+      if(wd.indexOf(parseYmd(d2).getDay()) >= 0) out.push(d2);
+    }
+  }
+  return out;
+}
+
+function nodeLabel(mode, idx){
+  if(mode === 'ebbinghaus') return idx===0 ? '首次学习' : '第'+idx+'次复习';
+  if(mode === 'once') return '单次任务';
+  return '第'+(idx+1)+'次';
+}
+
+function makeNodes(t, existingDates){
+  var dates = genDates(t), out = [];
+  for(var i=0;i<dates.length;i++){
+    var d = dates[i];
+    if(existingDates && existingDates[d]) continue;
+    out.push({
+      id: uid(), taskId: t.id, seq: i, date: d,
+      status: 'pending', score: 0, settledAt: 0,
+      label: nodeLabel(t.mode, i)
+    });
+  }
+  return out;
+}
+
+/* ========== 查询 ========== */
+function taskById(id){
+  for(var i=0;i<S.tasks.length;i++) if(S.tasks[i].id===id) return S.tasks[i];
+  return null;
+}
+function nodeById(id){
+  for(var i=0;i<S.nodes.length;i++) if(S.nodes[i].id===id) return S.nodes[i];
+  return null;
+}
+function totalScore(){
+  var s=0;
+  for(var i=0;i<S.logs.length;i++) s += S.logs[i].delta;
+  return s;
+}
+function nodesByDate(){
+  var m={};
+  for(var i=0;i<S.nodes.length;i++){
+    var n=S.nodes[i];
+    (m[n.date] = m[n.date] || []).push(n);
+  }
+  return m;
+}
+
+/* ========== 结算操作 ========== */
+function addLog(node, delta, reason){
+  S.logs.unshift({
+    t: Date.now(), taskId: node.taskId, nodeId: node.id,
+    delta: delta, reason: reason
+  });
+  if(S.logs.length > 2000) S.logs.length = 2000;
+}
+function removeLogsOf(nodeId){
+  S.logs = S.logs.filter(function(l){ return l.nodeId !== nodeId; });
+}
+
+function completeNode(nodeId, score){
+  var n = nodeById(nodeId); if(!n || n.status!=='pending') return;
+  var t = taskById(n.taskId); if(!t) return;
+  n.status='done'; n.score=score; n.settledAt=Date.now();
+  if(score > 0) addLog(n, score, t.title+' · '+n.label+' 完成');
+  markDirty(); persist(); renderAll();
+  toast('已完成，得分 +'+score);
+}
+
+function failNode(nodeId){
+  var n = nodeById(nodeId); if(!n || n.status!=='pending') return;
+  var t = taskById(n.taskId); if(!t) return;
+  n.status='failed'; n.score=0; n.settledAt=Date.now();
+  if(t.deductScore > 0) addLog(n, -t.deductScore, t.title+' · '+n.label+' 未完成');
+  markDirty(); persist(); renderAll();
+  toast('已标记未完成' + (t.deductScore>0 ? '，扣 '+t.deductScore+' 分' : ''));
+}
+
+function revertNode(nodeId){
+  var n = nodeById(nodeId); if(!n) return;
+  removeLogsOf(n.id);
+  n.status='pending'; n.score=0; n.settledAt=0;
+  markDirty(); persist(); renderAll();
+  toast('已撤销，分数已回退');
+}
+
+/* ========== 顶部概览 ========== */
+function renderTop(){
+  var sc = totalScore();
+  var el = $('#scoreNum');
+  el.textContent = sc;
+  el.className = 'score-num ' + (sc>0?'pos':(sc<0?'neg':'zero'));
+
+  var today = todayStr(), tCnt=0, oCnt=0;
+  for(var i=0;i<S.nodes.length;i++){
+    var n=S.nodes[i];
+    if(n.status!=='pending') continue;
+    if(n.date===today) tCnt++;
+    else if(n.date<today) oCnt++;
+  }
+  $('#statToday').textContent = tCnt;
+  $('#statLate').textContent  = oCnt;
+}
+
+/* ========== 日历 ========== */
+function renderCalendar(){
+  var title = calY+'年'+(calM+1)+'月';
+  $('#calTitle').textContent = title;
+
+  var first = new Date(calY, calM, 1);
+  var offset = (first.getDay()+6)%7;           // 周一为一周第一天
+  var dim = new Date(calY, calM+1, 0).getDate();
+  var prevDim = new Date(calY, calM, 0).getDate();
+  var total = Math.ceil((offset+dim)/7)*7;
+  var map = nodesByDate();
+  var today = todayStr();
+  var html = '';
+
+  for(var i=0;i<total;i++){
+    var dayNum, y, m, out=false;
+    if(i < offset){
+      dayNum = prevDim - offset + 1 + i;
+      m = calM-1; y = calY; out = true;
+    } else if(i >= offset+dim){
+      dayNum = i - offset - dim + 1;
+      m = calM+1; y = calY; out = true;
+    } else {
+      dayNum = i - offset + 1;
+      m = calM; y = calY;
+    }
+    if(m<0){ m=11; y--; }
+    if(m>11){ m=0; y++; }
+
+    var ds = y+'-'+pad(m+1)+'-'+pad(dayNum);
+    var cls = 'cell' + (out?' out':'') + (ds===today?' today':'') + (ds===selDate?' sel':'');
+    var list = map[ds] || [];
+    var dots = '';
+    if(list.length){
+      var p=false,o=false,c=false,f=false;
+      for(var j=0;j<list.length;j++){
+        var n=list[j];
+        if(n.status==='done') c=true;
+        else if(n.status==='failed') f=true;
+        else if(ds < today) o=true;
+        else p=true;
+      }
+      if(o) dots += '<i class="dot o"></i>';
+      if(p) dots += '<i class="dot p"></i>';
+      if(c) dots += '<i class="dot c"></i>';
+      if(f) dots += '<i class="dot f"></i>';
+    }
+    html += '<div class="'+cls+'" data-date="'+ds+'">'
+          +   '<span class="d">'+dayNum+'</span>'
+          +   '<span class="dots">'+dots+'</span>'
+          + '</div>';
+  }
+  $('#calGrid').innerHTML = html;
+}
+
+/* ========== 任务列表 ========== */
+function fmtDateTitle(s){
+  var d = parseYmd(s);
+  var wd = '日一二三四五六'[d.getDay()];
+  return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+wd;
+}
+
+function itemHTML(n){
+  var t = taskById(n.taskId); if(!t) return '';
+  var today = todayStr();
+  var overdue = (n.status==='pending' && n.date < today);
+  var cls = 'item';
+  if(overdue) cls += ' overdue';
+  if(n.status==='done') cls += ' done';
+  if(n.status==='failed') cls += ' failed';
+
+  var chkCls = 'chk';
+  var chkSign = '';
+  if(n.status==='done'){ chkCls += ' on'; chkSign='✓'; }
+  else if(n.status==='failed'){ chkCls += ' off'; chkSign='✕'; }
+
+  var meta = '<span class="tag">'+esc(n.label)+'</span>';
+  if(t.planId){
+    var pl = planById(t.planId);
+    if(pl) meta += '<span class="tag" style="background:var(--pri-soft);color:var(--pri)">'+esc(pl.name)+'</span>';
+  }
+  if(t.category) meta += '<span>'+esc(t.category)+'</span>';
+  if(overdue){
+    meta += '<span class="tag late">逾期 '+dayDiff(today, n.date)+' 天 · 原定 '+(parseYmd(n.date).getMonth()+1)+'/'+parseYmd(n.date).getDate()+'</span>';
+  }
+  if(n.status!=='pending' && n.date!==today){
+    var dd=parseYmd(n.date);
+    meta += '<span class="tag">原定 '+(dd.getMonth()+1)+'/'+dd.getDate()+'</span>';
+  }
+  if(n.status==='done') meta += '<span class="tag score">+'+n.score+' 分</span>';
+  if(n.status==='failed') meta += '<span class="tag fail">-'+(t.deductScore||0)+' 分</span>';
+
+  var right = '';
+  if(n.status==='pending'){
+    right = overdue
+      ? '<button class="mini warn" data-fail="'+n.id+'">确认未完成</button>'
+      : '<button class="mini" data-fail="'+n.id+'">未完成</button>';
+  }else{
+    right = '<button class="mini ghost" data-rev="'+n.id+'">撤销</button>';
+  }
+
+  return '<div class="'+cls+'" data-task="'+n.taskId+'" data-node="'+n.id+'">'
+       +   '<div class="'+chkCls+'">'+chkSign+'</div>'
+       +   '<div class="item-main">'
+       +     '<div class="item-title">'+esc(t.title)+'</div>'
+       +     '<div class="item-meta">'+meta+'</div>'
+       +   '</div>'
+       +   '<div class="item-right">'+right+'</div>'
+       + '</div>';
+}
+
+function renderList(){
+  var today = todayStr(), sel = selDate, isToday = (sel === today);
+  var overdue=[], pend=[], done=[], failed=[];
+
+  for(var i=0;i<S.nodes.length;i++){
+    var n = S.nodes[i];
+    var inView = isToday
+      ? (n.date === sel || (n.status==='pending' && n.date < sel))   // 今日视图：含历史逾期
+      : (n.date === sel);
+    if(!inView) continue;
+
+    if(n.status==='pending'){
+      if(n.date < sel) overdue.push(n);
+      else pend.push(n);
+    }else if(n.status==='done'){
+      done.push(n);
+    }else{
+      failed.push(n);
+    }
+  }
+
+  overdue.sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
+  pend.sort(function(a,b){
+    var ta=taskById(a.taskId), tb=taskById(b.taskId);
+    var ma=(ta&&ta.maxScore)||0, mb=(tb&&tb.maxScore)||0;
+    return mb-ma;
+  });
+  done.sort(function(a,b){ return b.settledAt-a.settledAt; });
+  failed.sort(function(a,b){ return b.settledAt-a.settledAt; });
+
+  var dt = $('#dateTitle');
+  var subTxt = isToday ? '今天' :
+    (sel < today ? '已经过去' : '还有 '+dayDiff(sel,today)+' 天');
+  dt.innerHTML = fmtDateTitle(sel) + '<span class="sub">'+subTxt+'</span>';
+
+  if(!overdue.length && !pend.length && !done.length && !failed.length){
+    $('#btnBatch').classList.add('hidden');
+    $('#listBody').innerHTML =
+      '<div class="empty"><span class="big">☾</span>'
+      + (isToday ? '今天没有需要复习的任务' : '这一天没有安排任务')
+      + '<br><span style="font-size:12px">点右下角 + 添加新任务</span></div>';
+    return;
+  }
+
+  var html = '';
+  if(overdue.length){
+    html += '<div class="group-hd red">逾期未完成<span class="cnt">'+overdue.length+'</span></div>';
+    html += overdue.map(itemHTML).join('');
+  }
+  if(pend.length){
+    html += '<div class="group-hd">'+(isToday?'今日待完成':'待完成')
+          + '<span class="cnt">'+pend.length+'</span></div>';
+    html += pend.map(itemHTML).join('');
+  }
+  if(done.length){
+    html += '<div class="group-hd green">已完成<span class="cnt">'+done.length+'</span></div>';
+    html += done.map(itemHTML).join('');
+  }
+  if(failed.length){
+    html += '<div class="group-hd">已标记未完成<span class="cnt">'+failed.length+'</span></div>';
+    html += failed.map(itemHTML).join('');
+  }
+  $('#listBody').innerHTML = html;
+
+  // 一键完成：只在今天视图且有待完成项时出现
+  var batch = $('#btnBatch');
+  var canBatch = isToday && pend.length > 0;
+  batch.classList.toggle('hidden', !canBatch);
+  batch.textContent = isToday ? '全部完成' : '';
+}
+
+/* 今日全部按满分完成 */
+function completeAllToday(){
+  var today = todayStr();
+  var list = S.nodes.filter(function(n){
+    return n.taskId && n.status==='pending' && n.date===today;
+  });
+  if(!list.length){ toast('今天没有待完成的任务'); return; }
+  var total = 0;
+  list.forEach(function(n){
+    var t = taskById(n.taskId); if(!t) return;
+    var sc = t.maxScore || 0;
+    n.status='done'; n.score=sc; n.settledAt=Date.now();
+    if(sc>0) addLog(n, sc, t.title+' · '+n.label+' 完成');
+    total += sc;
+  });
+  markDirty(); persist(); renderAll();
+  toast('已全部完成 '+list.length+' 项，共得 '+total+' 分');
+}
+
+function renderAll(){
+  renderTop();
+  renderCalendar();
+  renderList();
+  renderPlans();
+  renderCurves();
+  if($('#settingsSheet').classList.contains('show')) renderSettings();
+}
+
+/* ========== 抽屉控制 ========== */
+function openSheet(id){
+  $('#overlay').classList.add('show');
+  $('#'+id).classList.add('show');
+}
+function closeSheet(id){
+  $('#'+id).classList.remove('show');
+  var any = document.querySelectorAll('.sheet.show').length;
+  if(!any) $('#overlay').classList.remove('show');
+}
+/* ========== 页面切换 ========== */
+function switchPage(page){
+  curPage = page;
+  var pages = document.querySelectorAll('.page');
+  for(var i=0;i<pages.length;i++) pages[i].classList.remove('on');
+  var map = { home:'pageHome', plans:'pagePlans', curves:'pageCurves' };
+  var el = $('#'+map[page]);
+  if(el) el.classList.add('on');
+  var tabs = document.querySelectorAll('.tab');
+  for(var j=0;j<tabs.length;j++) tabs[j].classList.toggle('on', tabs[j].dataset.page===page);
+  /* 悬浮按钮只在首页显示，其他页有页面内新建按钮 */
+  $('#btnAdd').classList.toggle('hidden', page!=='home');
+  /* 切到计划页默认回到列表视图 */
+  if(page==='plans' && viewingPlanId!==null){ closePlanDetail(); }
+  window.scrollTo(0,0);
+  if(page==='plans') renderPlans();
+  if(page==='curves') renderCurves();
+}
+
+/* ========== 计划管理页 ========== */
+var MODE_NAME = { once:'单日', daily:'每天', weekly:'每周', ebbinghaus:'记忆曲线' };
+
+function taskProgress(t){
+  var total=0, done=0;
+  for(var i=0;i<S.nodes.length;i++){
+    var n=S.nodes[i];
+    if(n.taskId!==t.id) continue;
+    total++;
+    if(n.status!=='pending') done++;
+  }
+  return { total:total, done:done };
+}
+
+function tasksProgress(list){
+  var total=0, done=0, gain=0, loss=0;
+  for(var i=0;i<list.length;i++){
+    var p = taskProgress(list[i]);
+    total += p.total; done += p.done;
+    for(var j=0;j<S.nodes.length;j++){
+      var n=S.nodes[j];
+      if(n.taskId!==list[i].id) continue;
+      if(n.status==='done') gain += n.score;
+      else if(n.status==='failed') loss += (list[i].deductScore||0);
+    }
+  }
+  return { total:total, done:done, gain:gain, loss:loss };
+}
+
+function taskState(t){
+  var today = todayStr();
+  var p = taskProgress(t);
+  if(p.done>0 && p.done>=p.total && p.total>0) return 'ended';
+  if(t.mode==='ebbinghaus'){
+    if(t.start > today) return 'pending';
+    return 'running';
+  }
+  if(t.mode==='once') return t.start>today ? 'pending' : 'running';
+  if(t.end && t.end < today) return p.done>=p.total ? 'ended' : 'running';
+  return 'running';
+}
+
+/* 多任务的聚合状态：未开始/进行中/已结束 */
+function aggregateState(list){
+  if(!list.length) return 'pending';
+  var today = todayStr();
+  var anyRunning=false, anyNotStart=false, allEnded=true, hasNodes=false;
+  for(var i=0;i<list.length;i++){
+    var st = taskState(list[i]);
+    var p = taskProgress(list[i]);
+    if(p.total>0) hasNodes=true;
+    if(st==='running') anyRunning=true;
+    if(st==='pending') anyNotStart=true;
+    if(st!=='ended') allEnded=false;
+  }
+  if(hasNodes && allEnded) return 'ended';
+  if(anyNotStart && !anyRunning) return 'pending';
+  return 'running';
+}
+
+var ST_TXT = { running:'进行中', ended:'已结束', pending:'未开始' };
+
+/* 任务卡片（计划详情内、未分组内通用） */
+function taskCardHTML(t){
+  var p = taskProgress(t);
+  var st = taskState(t);
+  var pct = p.total ? Math.round(p.done/p.total*100) : 0;
+  var meta = '<span class="tag">'+(MODE_NAME[t.mode]||t.mode)+'</span>';
+  if(t.mode==='ebbinghaus'){
+    var c = curveById(t.curveId) || BUILTIN_CURVE;
+    meta += '<span class="tag">'+esc(c.name)+'</span>';
+  }
+  if(t.category) meta += '<span class="tag">'+esc(t.category)+'</span>';
+  if(t.start) meta += '<span>开始 '+(parseYmd(t.start).getMonth()+1)+'/'+parseYmd(t.start).getDate()+'</span>';
+  var gain=0, loss=0;
+  for(var i=0;i<S.nodes.length;i++){
+    var n=S.nodes[i];
+    if(n.taskId!==t.id) continue;
+    if(n.status==='done') gain += n.score;
+    else if(n.status==='failed') loss += (t.deductScore||0);
+  }
+  return '<div class="plan-card" data-taskcard="'+t.id+'">'
+       + '<div class="pc-top">'
+       +   '<div class="pc-title">'+esc(t.title)+'</div>'
+       +   '<div class="pc-state '+st+'">'+ST_TXT[st]+'</div>'
+       + '</div>'
+       + '<div class="pc-meta">'+meta+'</div>'
+       + '<div class="pc-progress">'
+       +   '<div class="pc-bar"><i style="width:'+pct+'%"></i></div>'
+       +   '<div class="pc-sub"><span>进度 '+p.done+' / '+p.total+'</span>'
+       +   '<span>'+(gain>0?'+'+gain:gain) + (loss>0?' / -'+loss:'') + ' 分</span></div>'
+       + '</div>'
+       + '</div>';
+}
+
+/* 计划卡片（列表视图） */
+function planGroupCardHTML(pid, title, list, isUngrouped){
+  var agg = tasksProgress(list);
+  var st = aggregateState(list);
+  var pct = agg.total ? Math.round(agg.done/agg.total*100) : 0;
+  var head = isUngrouped
+    ? '<div class="cc-top"><div class="cc-name">未分组的任务</div>'
+      + '<div class="cc-badge" style="background:#f1f3f7;color:#8b94a6">'+list.length+' 个</div></div>'
+    : '<div class="cc-top"><div class="cc-name">'+esc(title)+'</div>'
+      + '<div class="pc-state '+st+'">'+ST_TXT[st]+'</div></div>';
+  return '<div class="plan-card" data-pgroup="'+(pid||'')+'" style="padding-bottom:11px">'
+       + head
+       + '<div class="pc-progress">'
+       +   '<div class="pc-bar"><i style="width:'+pct+'%"></i></div>'
+       +   '<div class="pc-sub"><span>'+list.length+' 个任务 · 进度 '+agg.done+' / '+agg.total+'</span>'
+       +   '<span>'+(agg.gain>0?'+'+agg.gain:agg.gain) + (agg.loss>0?' / -'+agg.loss:'') + ' 分</span></div>'
+       + '</div>'
+       + '</div>';
+}
+
+function renderPlans(){
+  /* 详情视图时刷新详情，列表视图时刷新列表 */
+  if(viewingPlanId!==null){ renderPlanDetail(); return; }
+  renderPlanList();
+}
+
+function renderPlanList(){
+  var box = $('#planList'); if(!box) return;
+
+  /* 分组数据：计划列表 + 未分组 */
+  var groups = [];
+  for(var i=0;i<S.plans.length;i++){
+    var p = S.plans[i];
+    groups.push({ pid:p.id, title:p.name, tasks:planTasks(p.id) });
+  }
+  if(planFilterVal!=='all'){
+    groups = groups.filter(function(g){ return aggregateState(g.tasks)===planFilterVal; });
+  }
+  /* 筛选按钮高亮 */
+  var fbtns = document.querySelectorAll('#planFilter .f-btn');
+  for(var f=0;f<fbtns.length;f++) fbtns[f].classList.toggle('on', fbtns[f].dataset.f===planFilterVal);
+
+  var html = '';
+  if(!groups.length){
+    html += '<div class="empty"><span class="big">▤</span>'
+      + (planFilterVal==='all'
+        ? '还没有计划<br><span style="font-size:12px">点右上角「新计划」创建，再把任务归进去</span>'
+        : '没有符合筛选条件的计划')
+      + '</div>';
+  }else{
+    for(var g=0;g<groups.length;g++){
+      html += planGroupCardHTML(groups[g].pid, groups[g].title, groups[g].tasks, false);
+    }
+  }
+
+  /* 未分组任务（仅全部视图显示） */
+  if(planFilterVal==='all'){
+    var un = ungroupedTasks();
+    if(un.length){
+      html += '<div class="group-hd" style="margin:16px 14px 2px">未分组任务</div>'
+            + un.map(taskCardHTML).join('');
+    }
+  }
+  box.innerHTML = html;
+}
+
+function renderPlanDetail(){
+  var pid = viewingPlanId;
+  var p = planById(pid);
+  if(!p){ viewingPlanId = null; renderPlanList(); return; }
+  $('#pdTitle').textContent = p.name;
+  var list = planTasks(pid);
+  var agg = tasksProgress(list);
+  var st = aggregateState(list);
+  var pct = agg.total ? Math.round(agg.done/agg.total*100) : 0;
+  $('#pdSummary').innerHTML =
+      '<div class="plan-card" style="cursor:default">'
+    + '<div class="cc-top"><div class="cc-name">总览</div>'
+    + '<div class="pc-state '+st+'">'+ST_TXT[st]+'</div></div>'
+    + (p.note ? '<div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6">'+esc(p.note)+'</div>' : '')
+    + '<div class="pc-progress">'
+    + '<div class="pc-bar"><i style="width:'+pct+'%"></i></div>'
+    + '<div class="pc-sub"><span>'+list.length+' 个任务 · 节点 '+agg.done+' / '+agg.total+'</span>'
+    + '<span>'+(agg.gain>0?'+'+agg.gain:agg.gain) + (agg.loss>0?' / -'+agg.loss:'') + ' 分</span></div>'
+    + '</div>'
+    + '<div class="pc-foot" style="margin-top:10px;display:flex;gap:10px">'
+    + '<span style="flex:1"></span>'
+    + '<button data-editplan="'+esc(pid)+'" style="font-size:12px;color:var(--pri);padding:4px 6px">编辑计划</button>'
+    + '</div>'
+    + '</div>';
+
+  var box = $('#pdTaskList');
+  if(!list.length){
+    box.innerHTML = '<div class="empty"><span class="big">☰</span>这个计划还没有任务<br>'
+      + '<span style="font-size:12px">点右上角「任务」添加，或在任务表单里选择本计划</span></div>';
+    return;
+  }
+  box.innerHTML = list.map(taskCardHTML).join('');
+}
+
+function openPlanDetail(pid){
+  viewingPlanId = pid;
+  $('#planListView').classList.add('hidden');
+  $('#planDetailView').classList.remove('hidden');
+  renderPlanDetail();
+  window.scrollTo(0,0);
+}
+function closePlanDetail(){
+  viewingPlanId = null;
+  $('#planDetailView').classList.add('hidden');
+  $('#planListView').classList.remove('hidden');
+  renderPlanList();
+  window.scrollTo(0,0);
+}
+
+/* ========== 计划抽屉 ========== */
+function fillPlanSelect(selectedId){
+  var sel = $('#fPlan');
+  var html = '<option value="">不关联</option>';
+  for(var i=0;i<S.plans.length;i++){
+    var p = S.plans[i];
+    html += '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';
+  }
+  sel.innerHTML = html;
+  if(selectedId!==undefined && selectedId!==null) sel.value = selectedId;
+}
+
+function openPlanSheet(planId){
+  editingPlanId = planId || null;
+  var p = planId ? planById(planId) : null;
+  $('#planSheetTitle').textContent = p ? '编辑计划' : '新建计划';
+  $('#btnDeletePlan').classList.toggle('hidden', !p);
+  if(p){
+    $('#pName').value = p.name||'';
+    $('#pNote').value = p.note||'';
+    var list = planTasks(p.id);
+    var agg = tasksProgress(list);
+    $('#pSummary').innerHTML = '当前包含 <b>'+list.length+'</b> 个任务 · 节点 <b>'+agg.done+'/'+agg.total+'</b>'
+      + (agg.gain||agg.loss ? ' · 积分 '+(agg.gain-agg.loss) : '');
+  }else{
+    $('#pName').value = '';
+    $('#pNote').value = '';
+    $('#pSummary').innerHTML = '新建后可在任务表单中选择这个计划。';
+  }
+  openSheet('planSheet');
+}
+
+function savePlan(){
+  var name = $('#pName').value.trim();
+  if(!name){ toast('请填写计划名称'); return; }
+  if(editingPlanId){
+    var p = planById(editingPlanId);
+    if(!p){ toast('计划不存在'); return; }
+    p.name = name; p.note = $('#pNote').value.trim(); p.updatedAt = Date.now();
+    markDirty(); persist();
+    closeSheet('planSheet');
+    fillPlanSelect();
+    renderPlans();
+    toast('计划已更新');
+  }else{
+    for(var i=0;i<S.plans.length;i++){
+      if(S.plans[i].name===name){ toast('已有同名计划，请换一个名字'); return; }
+    }
+    var np = { id: uid(), name: name, note: $('#pNote').value.trim(),
+               createdAt: Date.now(), updatedAt: Date.now() };
+    S.plans.push(np);
+    markDirty(); persist();
+    closeSheet('planSheet');
+    fillPlanSelect();
+    renderPlans();
+    if(quickPlanAfterSave){
+      quickPlanAfterSave = false;
+      /* 从任务表单进来：自动选中并重新打开任务表单 */
+      $('#fPlan').value = np.id;
+      openSheet('taskSheet');
+    }
+    toast('已创建，可在任务表单中选择它');
+  }
+}
+
+function deletePlan(){
+  var p = planById(editingPlanId); if(!p) return;
+  var cnt = planTasks(p.id).length;
+  if(cnt>0){
+    toast('该计划下还有 '+cnt+' 个任务，请先移出或删除它们');
+    return;
+  }
+  if(!confirm('确定删除计划「'+p.name+'」吗？')) return;
+  S.plans = S.plans.filter(function(x){ return x.id!==editingPlanId; });
+  markDirty(); persist();
+  closeSheet('planSheet');
+  fillPlanSelect();
+  renderPlans();
+  toast('计划已删除');
+}
+
+/* ========== 曲线管理页 ========== */
+function renderCurves(){
+  var box = $('#curveList'); if(!box) return;
+  var curves = getCurves();
+  var html = '';
+  for(var i=0;i<curves.length;i++){
+    var c = curves[i];
+    var iv = normIntervals(c.intervals);
+    var cnt = curveTasksCount(c.id);
+    var pts = iv.map(function(v){
+      return '<span class="cc-pt">+'+v+'天</span>';
+    }).join('');
+    html += '<div class="curve-card" data-curve="'+esc(c.id)+'">'
+         + '<div class="cc-top">'
+         +   '<div class="cc-name">'+esc(c.name)+'</div>'
+         +   (c.builtin ? '<div class="cc-badge">内置</div>' : '<div class="cc-badge user">自定义</div>')
+         + '</div>'
+         + '<div class="cc-points">'+(pts||'<span style="font-size:11.5px;color:#9aa4b6">无间隔</span>')+'</div>'
+         + '<div class="cc-foot">'
+         +   '<span class="cnt">共 '+(iv.length+1)+' 次 · 被 '+cnt+' 个任务使用</span>'
+         +   '<button data-editcurve="'+esc(c.id)+'">'+(c.builtin?'查看':'编辑')+'</button>'
+         + '</div>'
+         + '</div>';
+  }
+  box.innerHTML = html;
+}
+
+/* ========== 曲线抽屉 ========== */
+var curveIvCount = 0;
+
+function renderCurveIvRows(intervals){
+  var box = $('#cIntervals');
+  curveIvCount = intervals.length;
+  var html = '';
+  for(var i=0;i<intervals.length;i++){
+    html += '<div class="curve-iv-row">'
+         +   '<div class="curve-iv">'
+         +     '<span style="font-size:11px;color:var(--muted)">第'+(i+2)+'次</span>'
+         +     '<span class="n" data-ivn>'+intervals[i]+'</span>'
+         +     '<span class="unit">天</span>'
+         +     '<button class="del" data-ivdel="'+i+'">✕</button>'
+         +   '</div>'
+         + '</div>';
+  }
+  box.innerHTML = html;
+  updateCurvePreview();
+}
+
+function readCurveIvs(){
+  var out=[];
+  var els = document.querySelectorAll('#cIntervals .curve-iv');
+  for(var i=0;i<els.length;i++){
+    var v = intOr(els[i].querySelector('[data-ivn]').textContent, -1);
+    if(v>0) out.push(v);
+  }
+  return out;
+}
+
+function updateCurvePreview(){
+  var iv = readCurveIvs();
+  var txt = '首次学习当天 + ';
+  if(!iv.length){ txt += '无复习点；请至少填写一个间隔天数。'; }
+  else{
+    txt += '第 '+iv.join('、')+' 天复习，共 '+(iv.length+1)+' 次。';
+    var total = iv[iv.length-1];
+    txt += '最后一个复习点在首学后 '+total+' 天。';
+  }
+  $('#cPreview').innerHTML = txt;
+}
+
+function openCurveSheet(curveId){
+  editingCurveId = curveId || null;
+  var c = curveId ? curveById(curveId) : null;
+  var isBuiltin = c && c.builtin;
+
+  $('#curveSheetTitle').textContent = isBuiltin ? '查看曲线' : (c ? '编辑曲线' : '新建曲线');
+  $('#btnSaveCurve').style.display = isBuiltin ? 'none' : '';
+  $('#btnDeleteCurve').classList.toggle('hidden', !c || isBuiltin);
+  $('#cName').disabled = isBuiltin;
+  $('#cIntervals').style.opacity = isBuiltin ? '.6' : '1';
+
+  if(c){
+    $('#cName').value = c.name;
+    renderCurveIvRows(normIntervals(c.intervals));
+  }else{
+    $('#cName').value = '';
+    renderCurveIvRows([1,2,4,7,15,30]);
+  }
+  openSheet('curveSheet');
+}
+
+function saveCurve(){
+  var name = $('#cName').value.trim();
+  if(!name){ toast('请填写曲线名称'); return; }
+  var iv = readCurveIvs();
+  if(!iv.length){ toast('请至少填写一个复习间隔'); return; }
+
+  if(editingCurveId){
+    var c = curveById(editingCurveId);
+    if(!c){ toast('曲线不存在'); return; }
+    c.name = name; c.intervals = iv;
+    markDirty(); persist();
+    closeSheet('curveSheet');
+    renderCurves();
+    toast('曲线已更新（已进行中的任务排期不变）');
+  }else{
+    /* 同名检查 */
+    var all = getCurves();
+    for(var i=0;i<all.length;i++){
+      if(all[i].name===name){ toast('已有同名曲线，请换一个名字'); return; }
+    }
+    S.curves.push({ id: uid(), name: name, intervals: iv, builtin: false });
+    markDirty(); persist();
+    closeSheet('curveSheet');
+    renderCurves();
+    fillCurveSelect();
+    toast('已创建，新任务可选择这条曲线');
+  }
+}
+
+function deleteCurve(){
+  var c = curveById(editingCurveId); if(!c || c.builtin) return;
+  var cnt = curveTasksCount(c.id);
+  if(cnt>0){
+    toast('有 '+cnt+' 个任务正在使用这条曲线，不能删除');
+    return;
+  }
+  if(!confirm('确定删除曲线「'+c.name+'」吗？')) return;
+  S.curves = S.curves.filter(function(x){ return x.id!==editingCurveId; });
+  markDirty(); persist();
+  closeSheet('curveSheet');
+  renderCurves();
+  fillCurveSelect();
+  toast('曲线已删除');
+}
+
+function closeAllSheets(){
+  var els = document.querySelectorAll('.sheet');
+  for(var i=0;i<els.length;i++) els[i].classList.remove('show');
+  $('#overlay').classList.remove('show');
+}
+
+/* ========== 添加/编辑任务 ========== */
+function setMode(mode){
+  curMode = mode;
+  var btns = document.querySelectorAll('#fMode button');
+  for(var i=0;i<btns.length;i++){
+    btns[i].classList.toggle('on', btns[i].dataset.mode === mode);
+  }
+  $('#fieldEnd').classList.toggle('hidden', !(mode==='daily'||mode==='weekly'));
+  $('#fieldWeek').classList.toggle('hidden', mode!=='weekly');
+  $('#fieldCurve').classList.toggle('hidden', mode!=='ebbinghaus');
+  $('#startLabel').textContent = (mode==='ebbinghaus') ? '首次学习日期' : '开始日期';
+  updateCurveHint();
+  updatePreview();
+}
+
+/* 曲线下拉：填充选项 */
+function fillCurveSelect(selectedId){
+  var sel = $('#fCurve');
+  var curves = getCurves();
+  var html = '';
+  for(var i=0;i<curves.length;i++){
+    var c = curves[i];
+    html += '<option value="'+esc(c.id)+'">'+esc(c.name)+(c.builtin?'（内置）':'')+'</option>';
+  }
+  sel.innerHTML = html;
+  if(selectedId){ sel.value = selectedId; }
+  if(!sel.value && curves.length){ sel.value = curves[0].id; }
+}
+function updateCurveHint(){
+  if(curMode!=='ebbinghaus') return;
+  var c = curveById($('#fCurve').value) || BUILTIN_CURVE;
+  var iv = normIntervals(c.intervals);
+  var txt = '首次学习当天 + 第 ' + iv.join('、') + ' 天复习，共 ' + (iv.length+1) + ' 次。';
+  $('#curveHint').textContent = txt;
+}
+
+function readForm(){
+  var weekdays = [];
+  var wb = document.querySelectorAll('#fWeekdays button.on');
+  for(var i=0;i<wb.length;i++) weekdays.push(Number(wb[i].dataset.wd));
+  return {
+    title: $('#fTitle').value.trim(),
+    category: $('#fCategory').value.trim(),
+    planId: $('#fPlan').value || '',
+    mode: curMode,
+    start: $('#fStart').value || todayStr(),
+    end: $('#fEnd').value || '',
+    weekdays: weekdays,
+    curveId: (curMode==='ebbinghaus') ? $('#fCurve').value : '',
+    maxScore: Math.max(0, intOr($('#fMax').value, 0)),
+    deductScore: Math.max(0, intOr($('#fDeduct').value, 0)),
+    note: $('#fNote').value.trim()
+  };
+}
+
+function updatePreview(){
+  var t = readForm();
+  var dates = genDates(t);
+  var head;
+  var curveName = '';
+  if(t.mode==='ebbinghaus'){
+    var c = curveById(t.curveId) || BUILTIN_CURVE;
+    curveName = '（'+c.name+'）';
+    head = '记忆曲线'+curveName+'：共 <b>'+dates.length+'</b> 次';
+  }
+  else if(t.mode==='once') head = '单日：共 <b>1</b> 次';
+  else if(t.mode==='daily') head = '每天：共 <b>'+dates.length+'</b> 次';
+  else head = '每周：共 <b>'+dates.length+'</b> 次';
+
+  if(!dates.length){
+    $('#fPreview').innerHTML = head + '（当前设置下没有产生任何日期，请检查开始与结束日期）';
+    return;
+  }
+  var list = dates.slice(0,12).map(function(d){
+    var x=parseYmd(d);
+    return '<b>'+(x.getMonth()+1)+'-'+pad(x.getDate())+'</b>';
+  });
+  var txt = head + '：' + list.join('、');
+  if(dates.length>12) txt += ' 等';
+  if(t.mode==='daily'||t.mode==='weekly') txt += '<br>结束日期：'+ (t.end||'（未设置，默认 30 天）');
+  $('#fPreview').innerHTML = txt;
+}
+
+function openTaskSheet(taskId){
+  editingId = taskId || null;
+  var t = taskId ? taskById(taskId) : null;
+
+  $('#taskSheetTitle').textContent = t ? '编辑任务' : '添加任务';
+  $('#btnSaveTask').textContent = t ? '保存修改' : '保存任务';
+  $('#btnDeleteTask').classList.toggle('hidden', !t);
+  $('#nodeDetail').innerHTML = '';
+
+  if(t){
+    $('#fTitle').value = t.title||'';
+    $('#fCategory').value = t.category||'';
+    fillPlanSelect(t.planId || '');
+    $('#fStart').value = t.start||todayStr();
+    $('#fEnd').value = t.end||'';
+    fillCurveSelect(t.curveId || BUILTIN_CURVE.id);
+    $('#fMax').value = t.maxScore;
+    $('#fDeduct').value = t.deductScore;
+    $('#fNote').value = t.note||'';
+    var wb = document.querySelectorAll('#fWeekdays button');
+    for(var i=0;i<wb.length;i++){
+      wb[i].classList.toggle('on', (t.weekdays||[]).indexOf(Number(wb[i].dataset.wd))>=0);
+    }
+    setMode(t.mode);
+    renderNodeDetail(t.id);
+  }else{
+    $('#fTitle').value = '';
+    $('#fCategory').value = '';
+    /* 新建时默认选中当前查看的计划；从计划详情点「＋任务」时有 defaultPlanId */
+    fillPlanSelect(defaultPlanId || '');
+    defaultPlanId = '';
+    $('#fStart').value = todayStr();
+    var base = todayStr();
+    $('#fEnd').value = addDays(base, 29);
+    fillCurveSelect(BUILTIN_CURVE.id);
+    $('#fMax').value = 10;
+    $('#fDeduct').value = 5;
+    $('#fNote').value = '';
+    var wb2 = document.querySelectorAll('#fWeekdays button');
+    for(var k=0;k<wb2.length;k++) wb2[k].classList.remove('on');
+    setMode('ebbinghaus');
+  }
+  openSheet('taskSheet');
+  setTimeout(function(){ try{ $('#fTitle').focus(); }catch(e){} }, 300);
+}
+
+function renderNodeDetail(taskId){
+  var ns = S.nodes.filter(function(n){ return n.taskId===taskId; });
+  ns.sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
+  if(!ns.length){ $('#nodeDetail').innerHTML=''; return; }
+  var today = todayStr();
+  var rows = ns.map(function(n){
+    var d = parseYmd(n.date);
+    var st, col, act='';
+    if(n.status==='done'){ st='已完成 +'+n.score; col='#16a34a'; act='<button class="mini ghost" data-rev="'+n.id+'" style="font-size:11px;padding:2px 7px">撤销</button>'; }
+    else if(n.status==='failed'){ st='未完成'; col='#9aa4b6'; act='<button class="mini ghost" data-rev="'+n.id+'" style="font-size:11px;padding:2px 7px">撤销</button>'; }
+    else if(n.date<today){ st='逾期'+(dayDiff(today,n.date))+'天'; col='#e5484d'; }
+    else { st='待完成'; col='#2563eb'; }
+    return '<div style="display:flex;gap:8px;padding:7px 0;border-bottom:1px solid #f4f6fa;font-size:12.5px;align-items:center">'
+         + '<span style="width:52px;color:#9aa4b6;flex-shrink:0">'+(d.getMonth()+1)+'/'+pad(d.getDate())+'</span>'
+         + '<span style="flex:1;color:#4b5568;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(n.label)+'</span>'
+         + '<span style="color:'+col+';flex-shrink:0;font-size:11.5px">'+st+'</span>'
+         + '<span style="width:38px;flex-shrink:0;text-align:right">'+act+'</span>'
+         + '</div>';
+  }).join('');
+  $('#nodeDetail').innerHTML =
+    '<div class="divider"></div>'
+    + '<div class="field-label">复习节点（共 '+ns.length+' 个）</div>'
+    + rows;
+}
+
+function saveTask(){
+  var f = readForm();
+  if(!f.title){ toast('请填写任务名称'); return; }
+  if(f.mode==='weekly' && !f.weekdays.length){ toast('请至少选择一个星期'); return; }
+  if((f.mode==='daily'||f.mode==='weekly') && f.end && f.end < f.start){
+    toast('结束日期不能早于开始日期'); return;
+  }
+
+  if(editingId){
+    var t = taskById(editingId);
+    if(!t){ toast('任务不存在'); return; }
+
+    /* 1. 保留所有已结算节点（完成/未完成），其分数与流水不动 */
+    var kept = S.nodes.filter(function(n){
+      return n.taskId===editingId && n.status!=='pending';
+    });
+    var keptDates = {};
+    kept.forEach(function(n){ keptDates[n.date] = true; });
+
+    /* 2. 删除所有待完成节点 */
+    S.nodes = S.nodes.filter(function(n){
+      return !(n.taskId===editingId && n.status==='pending');
+    });
+
+    /* 3. 更新任务字段 */
+    t.title = f.title; t.category = f.category; t.mode = f.mode;
+    t.planId = f.planId;
+    t.start = f.start; t.end = f.end; t.weekdays = f.weekdays;
+    if(f.mode==='ebbinghaus') t.curveId = f.curveId;
+    t.maxScore = f.maxScore; t.deductScore = f.deductScore;
+    t.note = f.note; t.updatedAt = Date.now();
+
+    /* 4. 按新规则重排，跳过与已保留节点同一天的日期，避免重复 */
+    var fresh = makeNodes(t, keptDates);
+    for(var i=0;i<fresh.length;i++) S.nodes.push(fresh[i]);
+
+    markDirty();
+    persist();
+    closeSheet('taskSheet');
+    renderAll();
+    toast('已保存修改，重排了 '+fresh.length+' 个待完成节点');
+  }else{
+    var t2 = {
+      id: uid(), title: f.title, category: f.category, mode: f.mode,
+      planId: f.planId,
+      start: f.start, end: f.end, weekdays: f.weekdays,
+      curveId: f.curveId,
+      maxScore: f.maxScore, deductScore: f.deductScore, note: f.note,
+      createdAt: Date.now(), updatedAt: Date.now()
+    };
+    S.tasks.push(t2);
+    var nodes = makeNodes(t2, null);
+    for(var j=0;j<nodes.length;j++) S.nodes.push(nodes[j]);
+
+    markDirty();
+    persist();
+    closeSheet('taskSheet');
+    selDate = (f.start <= todayStr()) ? todayStr() : f.start;
+    calY = parseYmd(selDate).getFullYear();
+    calM = parseYmd(selDate).getMonth();
+    renderAll();
+    toast('已添加，共生成 '+nodes.length+' 个节点');
+  }
+}
+
+function deleteTask(){
+  var t = taskById(editingId); if(!t) return;
+  if(!confirm('确定删除任务「'+t.title+'」吗？\n已获得或扣除的积分会保留在流水中。')) return;
+  S.tasks = S.tasks.filter(function(x){ return x.id!==editingId; });
+  S.nodes = S.nodes.filter(function(n){ return n.taskId!==editingId; });
+  markDirty();
+  persist();
+  closeSheet('taskSheet');
+  renderAll();
+  if(viewingPlanId!==null) renderPlanDetail();
+  toast('任务已删除');
+}
+
+/* ========== 选分 ========== */
+function openScore(nodeId){
+  var n = nodeById(nodeId); if(!n || n.status!=='pending') return;
+  var t = taskById(n.taskId); if(!t) return;
+  curNodeId = nodeId;
+  var max = t.maxScore || 0;
+
+  $('#scoreTitle').textContent = t.title;
+  $('#scoreSub').textContent = n.label + ' · 最高 '+max+' 分';
+  $('#vFull').textContent = max;
+  $('#vHalf').textContent = Math.floor(max/2);
+  $('#customScore').value = max;
+  $('#customScore').max = max;
+  $('#customBox').classList.remove('show');
+  $('#optFull').style.display = max>0 ? '' : 'none';
+  $('#optHalf').style.display = max>0 ? '' : 'none';
+  openSheet('scoreSheet');
+}
+
+function doComplete(score){
+  if(curNodeId==null) return;
+  var n = nodeById(curNodeId);
+  var max = n ? (taskById(n.taskId)||{}).maxScore || 0 : 0;
+  score = Math.max(0, Math.min(max, intOr(score,0)));
+  closeSheet('scoreSheet');
+  completeNode(curNodeId, score);
+  curNodeId = null;
+}
+
+/* ========== 设置 ========== */
+function renderSettings(){
+  var doneCnt=0, pendCnt=0, lateCnt=0, today=todayStr();
+  for(var i=0;i<S.nodes.length;i++){
+    var n=S.nodes[i];
+    if(n.status==='done') doneCnt++;
+    else if(n.status==='pending'){ pendCnt++; if(n.date<today) lateCnt++; }
+  }
+  $('#dataSummary').innerHTML =
+      '任务 <b>'+S.tasks.length+'</b> 个 &nbsp;·&nbsp; '
+    + '节点 <b>'+S.nodes.length+'</b> 个 &nbsp;·&nbsp; '
+    + '已完成 <b>'+doneCnt+'</b><br>'
+    + '待完成 <b>'+pendCnt+'</b> &nbsp;·&nbsp; 逾期 <b>'+lateCnt+'</b> &nbsp;·&nbsp; '
+    + '总积分 <b>'+totalScore()+'</b>';
+
+  var logs = S.logs.slice(0,50);
+  if(!logs.length){
+    $('#logList').innerHTML = '<div style="color:#9aa4b6;font-size:12.5px;padding:8px 0">暂无积分记录</div>';
+  }else{
+    $('#logList').innerHTML = logs.map(function(l){
+      var d=new Date(l.t);
+      var ts=(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+      return '<div class="log-item">'
+           + '<span class="lg-time">'+ts+'</span>'
+           + '<span class="lg-txt">'+esc(l.reason)+'</span>'
+           + '<span class="lg-d '+(l.delta>=0?'pos':'neg')+'">'+(l.delta>=0?'+':'')+l.delta+'</span>'
+           + '</div>';
+    }).join('');
+  }
+}
+
+/* ========== 导入导出 ========== */
+function dumpJSON(){
+  return JSON.stringify({
+    app:'ebbinghaus-review', version:3, exportedAt:new Date().toISOString(),
+    tasks:S.tasks, nodes:S.nodes, logs:S.logs, settings:S.settings, curves:S.curves, plans:S.plans
+  }, null, 2);
+}
+
+function exportFile(){
+  try{
+    var blob = new Blob([dumpJSON()], {type:'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date();
+    a.href = url;
+    a.download = '复习计划备份_'+(d.getMonth()+1)+pad(d.getDate())+'.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    toast('已导出备份文件');
+  }catch(e){ toast('导出失败，请改用「复制备份」'); }
+}
+
+function copyBackup(){
+  var txt = dumpJSON();
+  var done = function(){ toast('备份内容已复制到剪贴板'); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(function(){ fallbackCopy(txt); });
+  }else{
+    fallbackCopy(txt);
+  }
+}
+function fallbackCopy(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position='fixed'; ta.style.left='-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); toast('备份内容已复制到剪贴板'); }
+  catch(e){ toast('复制失败，请改用「导出文件」'); }
+  document.body.removeChild(ta);
+}
+
+function applyImport(obj){
+  if(!obj || !obj.tasks || !Array.isArray(obj.tasks)){ toast('备份格式不正确'); return; }
+  if(!confirm('导入将覆盖当前所有数据，确定吗？\n（当前共 '+S.tasks.length+' 个任务）')) return;
+  S.tasks = obj.tasks || [];
+  S.nodes = obj.nodes || [];
+  S.logs  = (obj.logs || []).slice(0,2000);
+  S.settings = obj.settings || {};
+  S.curves = obj.curves || [];
+  S.plans = obj.plans || [];
+  /* 兼容旧备份/缺失曲线：回落内置；缺失计划：置为未分组 */
+  for(var i=0;i<S.tasks.length;i++){
+    var tk = S.tasks[i];
+    if(tk.mode==='ebbinghaus' && (!tk.curveId || !curveById(tk.curveId))) tk.curveId = BUILTIN_CURVE.id;
+    if(tk.planId && !planById(tk.planId)) tk.planId = '';
+  }
+  persist();
+  closeAllSheets();
+  renderAll();
+  toast('导入完成：'+S.tasks.length+' 个任务');
+}
+
+/* ========== 事件绑定 ========== */
+function bindEvents(){
+
+  /* 日历 */
+  $('#btnPrev').addEventListener('click', function(){
+    calM--; if(calM<0){ calM=11; calY--; } renderCalendar();
+  });
+  $('#btnNext').addEventListener('click', function(){
+    calM++; if(calM>11){ calM=0; calY++; } renderCalendar();
+  });
+  $('#btnToday').addEventListener('click', function(){
+    selDate = todayStr();
+    var d = parseYmd(selDate); calY=d.getFullYear(); calM=d.getMonth();
+    renderAll();
+  });
+  $('#btnCalToggle').addEventListener('click', function(){
+    var body = $('#calBody');
+    var hide = body.classList.toggle('hide');
+    this.textContent = hide ? '展开 ▾' : '收起 ▴';
+  });
+  $('#calGrid').addEventListener('click', function(e){
+    var cell = e.target.closest('.cell');
+    if(!cell) return;
+    selDate = cell.dataset.date;
+    var d = parseYmd(selDate);
+    if(d.getFullYear()!==calY || d.getMonth()!==calM){ calY=d.getFullYear(); calM=d.getMonth(); }
+    renderAll();
+  });
+
+  /* 任务列表 */
+  $('#listBody').addEventListener('click', function(e){
+    var failBtn = e.target.closest('[data-fail]');
+    if(failBtn){
+      e.stopPropagation();
+      var nid = failBtn.dataset.fail;
+      var n = nodeById(nid);
+      var t = n ? taskById(n.taskId) : null;
+      var d = (t && t.deductScore) || 0;
+      if(confirm('确认该任务未完成？' + (d>0 ? '确认后将扣 '+d+' 分。' : '按 0 分处理。'))) failNode(nid);
+      return;
+    }
+    var revBtn = e.target.closest('[data-rev]');
+    if(revBtn){
+      e.stopPropagation();
+      revertNode(revBtn.dataset.rev);
+      return;
+    }
+    var chk = e.target.closest('.chk');
+    if(chk){
+      e.stopPropagation();
+      var item = chk.closest('.item');
+      var node = nodeById(item.dataset.node);
+      if(node && node.status==='pending') openScore(node.id);
+      return;
+    }
+    var item2 = e.target.closest('.item');
+    if(item2){ openTaskSheet(item2.dataset.task); }
+  });
+
+  /* 添加按钮 */
+  $('#btnAdd').addEventListener('click', function(){ openTaskSheet(null); });
+
+  /* 底部导航切换 */
+  var tabs = document.querySelectorAll('.tab');
+  for(var tb=0; tb<tabs.length; tb++){
+    tabs[tb].addEventListener('click', function(){ switchPage(this.dataset.page); });
+  }
+
+  /* 计划页 */
+  $('#btnPlanNew').addEventListener('click', function(){ openPlanSheet(null); });
+  $('#planFilter').addEventListener('click', function(e){
+    var btn = e.target.closest('.f-btn');
+    if(!btn) return;
+    planFilterVal = btn.dataset.f;
+    renderPlanList();
+  });
+  $('#planList').addEventListener('click', function(e){
+    var g = e.target.closest('[data-pgroup]');
+    if(g){
+      var pid = g.dataset.pgroup;
+      if(pid) openPlanDetail(pid); /* 未分组卡片不可点入 */
+      return;
+    }
+    var card = e.target.closest('[data-taskcard]');
+    if(card) openTaskSheet(card.dataset.taskcard);
+  });
+
+  /* 计划详情 */
+  $('#btnPlanBack').addEventListener('click', closePlanDetail);
+  $('#btnPdAddTask').addEventListener('click', function(){
+    defaultPlanId = viewingPlanId || '';
+    openTaskSheet(null);
+  });
+  $('#pdTaskList').addEventListener('click', function(e){
+    var card = e.target.closest('[data-taskcard]');
+    if(card) openTaskSheet(card.dataset.taskcard);
+  });
+  $('#pdSummary').addEventListener('click', function(e){
+    var btn = e.target.closest('[data-editplan]');
+    if(btn) openPlanSheet(btn.dataset.editplan);
+  });
+
+  /* 计划抽屉 */
+  $('#btnSavePlan').addEventListener('click', savePlan);
+  $('#btnDeletePlan').addEventListener('click', deletePlan);
+
+  /* 任务表单：快速新建计划（保存后自动选中） */
+  $('#btnQuickNewPlan').addEventListener('click', function(){
+    quickPlanAfterSave = true;
+    openPlanSheet(null);
+  });
+
+  /* 曲线页 */
+  $('#btnCurveAdd').addEventListener('click', function(){ openCurveSheet(null); });
+  $('#curveList').addEventListener('click', function(e){
+    var btn = e.target.closest('[data-editcurve]');
+    if(btn){ openCurveSheet(btn.dataset.editcurve); return; }
+    var card = e.target.closest('.curve-card');
+    if(card) openCurveSheet(card.dataset.curve);
+  });
+
+  /* 曲线抽屉 */
+  $('#cAddIv').addEventListener('click', function(){
+    var ivs = readCurveIvs();
+    var last = ivs.length ? ivs[ivs.length-1] : 0;
+    var next = last ? Math.min(last*2, 365) : 1;
+    ivs.push(next);
+    renderCurveIvRows(ivs);
+  });
+  $('#cIntervals').addEventListener('click', function(e){
+    var del = e.target.closest('[data-ivdel]');
+    if(!del) return;
+    var idx = Number(del.dataset.ivdel);
+    var ivs = readCurveIvs();
+    ivs.splice(idx,1);
+    renderCurveIvRows(ivs);
+  });
+  $('#cIntervals').addEventListener('input', function(e){
+    var el = e.target.closest('[data-ivn]');
+    if(!el) return;
+    el.textContent = el.textContent.replace(/[^0-9]/g,'');
+    updateCurvePreview();
+  });
+  /* 间隔数值支持键盘输入：点击数值后可编辑 */
+  $('#cIntervals').addEventListener('keydown', function(e){
+    var el = e.target.closest('[data-ivn]');
+    if(!el) return;
+    var v = el.textContent;
+    if(e.key>='0' && e.key<='9'){ if(v.length<3){ el.textContent = (v==='0'?'':v)+e.key; } }
+    else if(e.key==='Backspace'){ el.textContent = v.slice(0,-1); }
+    else if(e.key==='Enter'){ el.blur(); }
+    else if(e.key.length===1 && e.key!==' '){ /* 忽略其他字符 */ }
+    if(e.key>='0'&&e.key<='9' || e.key==='Backspace'){ e.preventDefault(); }
+    updateCurvePreview();
+  });
+  var presetBtns = document.querySelectorAll('.curve-preset button');
+  for(var pb=0; pb<presetBtns.length; pb++){
+    presetBtns[pb].addEventListener('click', function(){
+      var arr = this.dataset.preset.split(',').map(Number);
+      renderCurveIvRows(arr);
+    });
+  }
+  $('#btnSaveCurve').addEventListener('click', saveCurve);
+  $('#btnDeleteCurve').addEventListener('click', deleteCurve);
+
+  /* 任务表单：曲线选择变化 */
+  $('#fCurve').addEventListener('change', function(){
+    updateCurveHint();
+    updatePreview();
+  });
+
+  /* 今日全部完成 */
+  $('#btnBatch').addEventListener('click', function(){
+    var cnt = S.nodes.filter(function(n){ return n.status==='pending' && n.date===todayStr(); }).length;
+    if(!cnt) return;
+    if(confirm('将今天 '+cnt+' 项待完成任务全部按满分完成，确定吗？')) completeAllToday();
+  });
+
+  /* 任务详情里的撤销 */
+  $('#nodeDetail').addEventListener('click', function(e){
+    var btn = e.target.closest('[data-rev]');
+    if(!btn) return;
+    e.stopPropagation();
+    revertNode(btn.dataset.rev);
+    renderNodeDetail(editingId);
+  });
+
+  /* 抽屉关闭 */
+  $('#overlay').addEventListener('click', closeAllSheets);
+  var closeBtns = document.querySelectorAll('[data-close]');
+  for(var i=0;i<closeBtns.length;i++){
+    closeBtns[i].addEventListener('click', function(){
+      closeSheet(this.dataset.close);
+    });
+  }
+
+  /* 表单 */
+  var modeBtns = document.querySelectorAll('#fMode button');
+  for(var m=0;m<modeBtns.length;m++){
+    modeBtns[m].addEventListener('click', function(){ setMode(this.dataset.mode); });
+  }
+  var wdBtns = document.querySelectorAll('#fWeekdays button');
+  for(var w=0;w<wdBtns.length;w++){
+    wdBtns[w].addEventListener('click', function(){
+      this.classList.toggle('on'); updatePreview();
+    });
+  }
+  ['#fTitle','#fStart','#fEnd','#fMax','#fDeduct'].forEach(function(sel){
+    var el = $(sel); if(el) el.addEventListener('input', updatePreview);
+  });
+
+  $('#btnSaveTask').addEventListener('click', saveTask);
+  $('#btnDeleteTask').addEventListener('click', deleteTask);
+
+  /* 选分 */
+  $('#optFull').addEventListener('click', function(){
+    var n=nodeById(curNodeId); var t=n?taskById(n.taskId):null;
+    doComplete(t?t.maxScore:0);
+  });
+  $('#optHalf').addEventListener('click', function(){
+    var n=nodeById(curNodeId); var t=n?taskById(n.taskId):null;
+    doComplete(Math.floor(((t&&t.maxScore)||0)/2));
+  });
+  $('#optCustom').addEventListener('click', function(){
+    var box = $('#customBox');
+    box.classList.toggle('show');
+    if(box.classList.contains('show')){
+      setTimeout(function(){ try{ $('#customScore').focus(); }catch(e){} }, 120);
+    }
+  });
+  $('#btnCustomOk').addEventListener('click', function(){
+    doComplete($('#customScore').value);
+  });
+
+  /* 设置 */
+  $('#btnSettings').addEventListener('click', function(){
+    renderSettings(); openSheet('settingsSheet');
+  });
+  $('#btnExport').addEventListener('click', exportFile);
+  $('#btnCopy').addEventListener('click', copyBackup);
+  $('#btnImport').addEventListener('click', function(){ $('#fileInput').click(); });
+  $('#fileInput').addEventListener('change', function(){
+    var f = this.files && this.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{ applyImport(JSON.parse(r.result)); }
+      catch(err){ toast('文件内容不是有效的备份'); }
+    };
+    r.readAsText(f);
+    this.value = '';
+  });
+  $('#btnImportText').addEventListener('click', function(){
+    var txt = $('#importText').value.trim();
+    if(!txt){ toast('请先粘贴备份内容'); return; }
+    try{ applyImport(JSON.parse(txt)); }
+    catch(err){ toast('粘贴内容不是有效的备份'); }
+  });
+  $('#btnClear').addEventListener('click', function(){
+    if(!confirm('确定清空所有任务、节点和积分记录吗？此操作不可恢复。')) return;
+    if(!confirm('再次确认：清空后无法找回，建议先导出备份。继续吗？')) return;
+    S.tasks=[]; S.nodes=[]; S.logs=[]; S.plans=[];
+    persist();
+    closeAllSheets();
+    viewingPlanId = null;
+    renderAll();
+    toast('已清空所有数据');
+  });
+}
+
+/* ========== 初始化 ========== */
+function init(){
+  load();
+  var t = todayStr();
+  var d = parseYmd(t);
+  calY = d.getFullYear();
+  calM = d.getMonth();
+  selDate = t;
+  bindEvents();
+  fillCurveSelect();
+  fillPlanSelect();
+  switchPage('home');
+  renderAll();
+
+  /* 首次使用：给一点引导提示 */
+  if(!S.tasks.length){
+    setTimeout(function(){ toast('点右下角 + 添加第一个任务'); }, 800);
+  }
+}
+
+init();
+})();
+</script>
+
+<script>
+/* ================= PWA：离线缓存 + 添加到主屏幕 ================= */
+(function(){
+  /* 1) 注册 Service Worker（需 https 或 localhost；file:// 打开时自动跳过） */
+  if('serviceWorker' in navigator && location.protocol !== 'file:'){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(err){
+        console.warn('Service Worker 注册失败：', err);
+      });
+    });
+  }
+
+  var tip   = document.getElementById('installTip');
+  var tipGo = document.getElementById('itGo');
+  var tipX  = document.getElementById('itClose');
+  var itT   = document.getElementById('itTitle');
+  var itS   = document.getElementById('itSub');
+  if(!tip) return;
+
+  function isStandalone(){
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+  }
+  function dismissed(){
+    try{ return localStorage.getItem('pwa_tip_dismissed') === '1'; }catch(e){ return false; }
+  }
+  function hideTip(){
+    tip.classList.remove('show');
+  }
+  function showTip(title, sub, showBtn){
+    itT.textContent = title;
+    itS.textContent = sub;
+    tipGo.style.display = showBtn ? '' : 'none';
+    tip.classList.add('show');
+  }
+
+  /* 已装到桌面就不再提示 */
+  if(isStandalone()) return;
+
+  var ua = navigator.userAgent || '';
+  var isIOS     = /iPad|iPhone|iPod/.test(ua);
+  var isHuawei  = /HarmonyOS|OpenHarmony|HuaweiBrowser/i.test(ua);
+  var isAndroid = /Android/i.test(ua) && !isHuawei;
+
+  var deferredPrompt = null;
+
+  /* 2) Chrome / Edge / 荣耀等安卓浏览器：捕获安装事件，点“添加”直接弹系统安装框 */
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    if(dismissed()) return;
+    showTip('把它装到手机桌面', '像 App 一样一键打开，断网也能用', true);
+  });
+
+  window.addEventListener('appinstalled', function(){
+    deferredPrompt = null;
+    hideTip();
+    try{ localStorage.setItem('pwa_tip_dismissed','1'); }catch(e){}
+  });
+
+  tipGo.addEventListener('click', function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(r){
+        deferredPrompt = null;
+        hideTip();
+        try{ localStorage.setItem('pwa_tip_dismissed','1'); }catch(e){}
+      });
+    }else{
+      /* 没有安装事件（部分浏览器不支持），给出手动操作指引 */
+      showTip('请用浏览器菜单添加', (isHuawei
+          ? '点右上角“…”→ 添加到桌面'
+          : '点浏览器菜单 → 安装应用 / 添加到主屏幕'), false);
+      setTimeout(hideTip, 6000);
+    }
+  });
+
+  tipX.addEventListener('click', function(){
+    hideTip();
+    try{ localStorage.setItem('pwa_tip_dismissed','1'); }catch(e){}
+  });
+
+  /* 3) 不支持安装事件的浏览器（华为/鸿蒙、iOS Safari）：给一次图文指引 */
+  if(dismissed()) return;
+  setTimeout(function(){
+    if(deferredPrompt) return;          /* 安卓支持自动安装时不再重复提示 */
+    if(location.protocol === 'file:'){
+      showTip('已可直接使用', '数据保存在本机；想装到桌面见使用说明', false);
+    }else if(isIOS){
+      showTip('添加到主屏幕', 'Safari 底部「分享」→「添加到主屏幕」', false);
+    }else if(isHuawei){
+      showTip('添加到桌面', '右上角「…」→「添加到桌面」即可', false);
+    }else{
+      showTip('添加到桌面', '浏览器菜单里找「添加到主屏幕」', false);
+    }
+    setTimeout(hideTip, 12000);
+  }, 3500);
+})();
+</script>
+</body>
+</html>
